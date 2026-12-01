@@ -372,6 +372,10 @@ ALTER TABLE public.boxes DISABLE TRIGGER trg_boxes_garde_annuaire;
 SELECT pg_temp.attendre('P6 is_listed sans garde', pg_temp.faire('0', format(
   'UPDATE public.boxes SET is_listed = true WHERE id = %L', pg_temp.b(3))), 'OK');
 ALTER TABLE public.boxes ENABLE TRIGGER trg_boxes_garde_annuaire;
+-- Les box b(2) et b(3) sont surchargées par les mutations ci-dessus : la garde de
+-- descente de 20270169 (lot 3b, testée dans plans_offres_descente.sql) refuserait
+-- leur passage en coach. Elle est suspendue le temps des contrôles d'annuaire.
+ALTER TABLE public.box_subscriptions DISABLE TRIGGER trg_box_subscriptions_plan_descente;
 ALTER TABLE public.box_subscriptions DISABLE TRIGGER trg_box_subscriptions_plan_annuaire;
 UPDATE public.box_subscriptions SET plan = 'box' WHERE box_id = pg_temp.b(3);
 DO $t$
@@ -400,6 +404,7 @@ BEGIN
     RAISE EXCEPTION 'P6 : insertion d''une ligne : annuaire inattendu';
   END IF;
 END $t$;
+ALTER TABLE public.box_subscriptions ENABLE TRIGGER trg_box_subscriptions_plan_descente;
 
 -- ── R1 : retour arrière ──────────────────────────────────────────────────────
 SAVEPOINT avant_retour;
@@ -416,6 +421,8 @@ SELECT 1 / 0;
 
 UPDATE public.box_subscriptions SET plan = 'box';
 DELETE FROM internal.plan_depassements;
+-- 20270169 (lot 3b) dépend de box_subscriptions.plan : son retour passe d'abord.
+\i supabase/retours/20270169000000_plans_offres_descente.sql
 \i supabase/retours/20270168000000_plans_offres.sql
 
 DO $r$
