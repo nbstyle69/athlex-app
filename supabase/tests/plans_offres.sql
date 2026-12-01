@@ -14,9 +14,9 @@
 --       comptoir, invitation à régler à la box) ;
 --   P2  coach : 30e accepté, 31e refusé (clé serveur comprise) ; réactivation
 --       refusée à la limite ; membre déjà actif réécrit ; démo non comptée ;
---       2e coach refusé ; co-gérant refusé (gérant principal accepté) ; toute
+--       1er coach ajouté refusé (le gérant compte pour un coach) ; co-gérant refusé (gérant principal accepté) ; toute
 --       formule, tout tournoi, code promo, comptoir refusés ; non listée ;
---   P3  coach_plus : 70 / 71 ; 3 coachs / 4e ; subscription acceptée,
+--   P3  coach_plus : 70 / 71 ; 2e coach ajouté accepté, 3e refusé (gérant compris) ; subscription acceptée,
 --       drop_in / pack / trial refusés ; comptoir et invitation à régler à la
 --       box refusés ; simple accepté, bracket / swiss / league_div refusés ;
 --       listée ; box pleine : invitation refusée ;
@@ -208,8 +208,9 @@ BEGIN
     pg_temp.faire('service', format('UPDATE public.box_members SET status = ''inactive'' WHERE box_id = %L AND member_id = %L', pg_temp.b(3), pg_temp.u(98))), 'OK');
   PERFORM pg_temp.attendre('P2 compte de démo non compté',
     pg_temp.faire('service', format('UPDATE public.box_members SET status = ''active'' WHERE box_id = %L AND member_id = %L', pg_temp.b(3), pg_temp.u(98))), 'OK');
-  PERFORM pg_temp.attendre('P2 1er coach', pg_temp.role('0', 3, 91, 'coach'), 'OK');
-  PERFORM pg_temp.attendre('P2 2e coach', pg_temp.role('0', 3, 92, 'coach'), '23514: PLAN_LIMITE: Plan Coach : ta box compte déjà 1 coach%');
+  PERFORM pg_temp.attendre('P2 1er coach ajouté', pg_temp.role('0', 3, 91, 'coach'), '23514: PLAN_LIMITE: Plan Coach : ta box compte déjà 1 coach(s), gérant compris%');
+  PERFORM pg_temp.attendre('P2 1er coach ajouté (clé serveur)', pg_temp.role('service', 3, 91, 'coach'), '23514: PLAN_LIMITE:%');
+  PERFORM pg_temp.attendre('P2 plan requis (coach)', internal.refus_plan(pg_temp.b(3), 'coach')->>'plan_requis', 'coach_plus');
   PERFORM pg_temp.attendre('P2 athlète promu 2e coach', pg_temp.faire('0',
     format('UPDATE public.box_members SET role = ''coach'' WHERE box_id = %L AND member_id = %L', pg_temp.b(3), pg_temp.u(1))), '23514: PLAN_LIMITE:%');
   PERFORM pg_temp.attendre('P2 co-gérant', pg_temp.role('0', 3, 96, 'owner'), '23514: PLAN_LIMITE: Plan Coach : les co-gérants%');
@@ -260,10 +261,16 @@ BEGIN
   PERFORM pg_temp.attendre('P3 tournoi simple → bracket', pg_temp.faire('0', format(
     'UPDATE public.tournaments SET format = ''bracket'' WHERE box_id = %L', pg_temp.b(4))), '23514: PLAN_LIMITE:%');
   PERFORM pg_temp.attendre('P3 code promo', pg_temp.promo('service', 4), '23514: PLAN_LIMITE:%');
-  FOR n IN 91..93 LOOP
-    PERFORM pg_temp.attendre('P3 coach ' || n, pg_temp.role('0', 4, n, 'coach'), 'OK');
+  PERFORM pg_temp.attendre('P3 droits avant les coachs',
+    pg_temp.faire('0', format('SELECT (public.get_box_plan_droits(%L)->''usage''->>''coachs'') || ''/'' || (public.get_box_plan_droits(%L)->''droits''->>''max_coachs'')', pg_temp.b(4), pg_temp.b(4))), '1/3');
+  FOR n IN 91..92 LOOP
+    PERFORM pg_temp.attendre('P3 coach ajouté ' || n, pg_temp.role('0', 4, n, 'coach'), 'OK');
   END LOOP;
-  PERFORM pg_temp.attendre('P3 4e coach', pg_temp.role('0', 4, 94, 'coach'), '23514: PLAN_LIMITE: Plan Coach+ : ta box compte déjà 3 coach%');
+  PERFORM pg_temp.attendre('P3 3e coach ajouté', pg_temp.role('0', 4, 93, 'coach'), '23514: PLAN_LIMITE: Plan Coach+ : ta box compte déjà 3 coach(s), gérant compris%');
+  PERFORM pg_temp.attendre('P3 plan requis (coach)', internal.refus_plan(pg_temp.b(4), 'coach')->>'plan_requis', 'box');
+  -- Un coach déjà actif réécrit ne prend pas de place.
+  PERFORM pg_temp.attendre('P3 coach réécrit', pg_temp.faire('0', format(
+    'UPDATE public.box_members SET role = ''coach'', status = ''active'' WHERE box_id = %L AND member_id = %L', pg_temp.b(4), pg_temp.u(91))), 'OK');
   PERFORM pg_temp.attendre('P3 co-gérant', pg_temp.role('0', 4, 96, 'owner'), '23514: PLAN_LIMITE:%');
   PERFORM pg_temp.attendre('P3 70e athlète', pg_temp.athlete('0', 4, 70), 'OK');
   PERFORM pg_temp.attendre('P3 71e athlète', pg_temp.athlete('service', 4, 71), '23514: PLAN_LIMITE: Plan Coach+ : ta box compte déjà 70%');
@@ -341,7 +348,8 @@ END $t$;
 -- ── P6 : mutations (chaque refus vient bien de son déclencheur) ──────────────
 ALTER TABLE public.box_members DISABLE TRIGGER trg_box_members_plan;
 SELECT pg_temp.attendre('P6 athlète sans garde', pg_temp.athlete('service', 4, 71), 'OK');
-SELECT pg_temp.attendre('P6 coach sans garde', pg_temp.role('0', 4, 94, 'coach'), 'OK');
+SELECT pg_temp.attendre('P6 coach sans garde (coach_plus, 3e ajouté)', pg_temp.role('0', 4, 93, 'coach'), 'OK');
+SELECT pg_temp.attendre('P6 coach sans garde (coach, 1er ajouté)', pg_temp.role('0', 3, 91, 'coach'), 'OK');
 SELECT pg_temp.attendre('P6 co-gérant sans garde', pg_temp.role('0', 3, 96, 'owner'), 'OK');
 ALTER TABLE public.box_members ENABLE TRIGGER trg_box_members_plan;
 ALTER TABLE public.box_invitations DISABLE TRIGGER trg_box_invitations_plan;

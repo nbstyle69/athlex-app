@@ -22,9 +22,11 @@
 --     dépassement et le journalise dans `internal.plan_depassements`.
 --
 -- Droits par plan (`internal.plan_droits`) :
---   coach      : 30 athlètes, 1 coach, pas de co-gérant, aucune formule, pas de
---                comptoir, aucun tournoi, pas d'annuaire, pas de code promo ;
---   coach_plus : 70 athlètes, 3 coachs, pas de co-gérant, formules
+--   coach      : 30 athlètes, 1 coach (le gérant : aucun coach ajouté), pas de
+--                co-gérant, aucune formule, pas de comptoir, aucun tournoi,
+--                pas d'annuaire, pas de code promo ;
+--   coach_plus : 70 athlètes, 3 coachs (le gérant et 2 coachs ajoutés), pas de
+--                co-gérant, formules
 --                `subscription` seulement, pas de comptoir, tournoi `simple`
 --                seulement, annuaire, pas de code promo ;
 --   box        : aucune limite, tout permis.
@@ -102,7 +104,9 @@ AS $function$
 $function$;
 
 -- ── 3. Les droits d'un plan ──────────────────────────────────────────────────
--- max_athletes / max_coachs NULL = illimité.
+-- max_athletes / max_coachs NULL = illimité. max_coachs compte le gérant
+-- principal (boxes.owner_id) : 1 en coach = aucun coach ajouté, 3 en
+-- coach_plus = 2 coachs ajoutés.
 CREATE FUNCTION internal.plan_droits(p_plan text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -145,8 +149,15 @@ CREATE FUNCTION internal.coachs_actifs(p_box_id uuid)
  STABLE SECURITY DEFINER
  SET search_path TO 'public', 'pg_temp'
 AS $function$
-  SELECT count(*)::integer FROM public.box_members bm
-   WHERE bm.box_id = p_box_id AND bm.role = 'coach' AND bm.status = 'active';
+  -- Le gérant principal compte pour un coach ; sa propre ligne n'est pas
+  -- comptée deux fois.
+  SELECT (count(bm.id) + CASE WHEN b.owner_id IS NULL THEN 0 ELSE 1 END)::integer
+    FROM public.boxes b
+    LEFT JOIN public.box_members bm
+      ON bm.box_id = b.id AND bm.role = 'coach' AND bm.status = 'active'
+     AND bm.member_id IS DISTINCT FROM b.owner_id
+   WHERE b.id = p_box_id
+   GROUP BY b.owner_id;
 $function$;
 
 -- ── 5. Le refus ──────────────────────────────────────────────────────────────
@@ -184,7 +195,7 @@ BEGIN
       v_usage := internal.coachs_actifs(p_box_id);
       IF v_limite IS NULL OR v_usage < v_limite THEN RETURN NULL; END IF;
       v_requis := CASE WHEN v_usage < (internal.plan_droits('coach_plus')->>'max_coachs')::integer THEN 'coach_plus' ELSE 'box' END;
-      v_message := format('ta box compte déjà %s coach(s), la limite de ton plan.', v_usage);
+      v_message := format('ta box compte déjà %s coach(s), gérant compris, la limite de ton plan.', v_usage);
     WHEN 'cogerant' THEN
       IF (v_droits->>'cogerants')::boolean THEN RETURN NULL; END IF;
       v_requis := 'box';
