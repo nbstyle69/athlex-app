@@ -2,7 +2,20 @@
 -- Offres Coach / Coach+ / Box : lecture serveur du plan et descente de plan
 -- (nbstyle69/AthleX-Manager#482, lot 3b, complément de 20270168)
 --
--- Appliquée en prod : non.
+-- Appliquée en prod : OUI, le 01/12/2026 à 19:16 UTC, avec PGCLIENTENCODING=UTF8,
+-- en une transaction (psql -X -1, ON_ERROR_STOP), ce fichier seul, sur feu vert de
+-- Nab. Dump des schémas public et internal avec droits
+-- db-dumps/2026-12-01/athlex-prod-public-internal-20261201T191557Z.dump,
+-- sha256 502d9d7bdf4df93898423727781596d4219096bbf4a366c6e8701bddb5c358bd
+-- vérifié après aller-retour, 143 TABLE DATA, 514 ACL, 349 POLICY ; recontrôle
+-- juste avant identique au précontrôle (16 fonctions et 9 déclencheurs de
+-- 20270168 aux md5 du dépôt, déclencheurs de box_subscriptions et leur ordre,
+-- aucun objet du lot 3b, 5 box en box et listées) ; résultat : déclencheur posé,
+-- actif et premier des BEFORE, 4 fonctions, droits service_role seul,
+-- box_subscriptions, boxes (id, is_listed), box_members, membership_plans et
+-- tournaments identiques avant/après (empreintes), audit grants-prod 49/49 ;
+-- test réel en transaction annulée (refus vers coach lu par la clé serveur,
+-- UPDATE vers coach refusé PLAN_DESCENTE, vers box inchangé), sans trace.
 --
 -- Objets NOUVEAUX seulement : aucune fonction ni règle existante redéfinie,
 -- 20270168 comprise. La clé serveur n'est pas dispensée.
