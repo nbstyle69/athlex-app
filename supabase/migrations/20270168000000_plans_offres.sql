@@ -2,7 +2,22 @@
 -- Offres Coach / Coach+ / Box : le plan en base et ses limites
 -- (nbstyle69/AthleX-Manager#482, lot 3)
 --
--- Appliquée en prod : non.
+-- Appliquée en prod : OUI, le 01/12/2026 à 17:19 UTC, avec PGCLIENTENCODING=UTF8,
+-- en une transaction (psql -X -1, ON_ERROR_STOP), ce fichier seul, sur feu vert de
+-- Nab. Dump des schémas public et internal avec droits
+-- db-dumps/2026-12-01/athlex-prod-public-internal-20261201T171843Z.dump,
+-- sha256 88352bf46fdc54cd0749b372699dacc2901c43d49c494c7058afff9933214acd
+-- vérifié après aller-retour, 142 TABLE DATA, 498 ACL, 349 POLICY ; recontrôle
+-- juste avant : 19 fonctions voisines identiques au dépôt (4 aux CRLF près :
+-- update_box_subscription_updated_at, update_box_member_count,
+-- prevent_client_box_insert, prevent_client_subscription_write), 21 déclencheurs
+-- et leur ordre inchangés, colonne plan absente, 5 box listées ; résultat : 5
+-- lignes en box, 9 déclencheurs posés et actifs, box_subscriptions (hors plan),
+-- boxes (id, is_listed), box_members, membership_plans, tournaments et
+-- box_invitations identiques avant/après (empreintes), audit grants-prod 49/49 ;
+-- test réel en transaction annulée (adhésion, formule drop_in, tournoi bracket
+-- acceptés en box ; passée en coach : retirée de l'annuaire, tournoi refusé
+-- PLAN_LIMITE), sans trace.
 --
 -- Décisions (issue #482 et commentaire « Décisions après le relevé du lot 1 ») :
 --   - le plan vit dans `box_subscriptions.plan` (coach / coach_plus / box) ;
