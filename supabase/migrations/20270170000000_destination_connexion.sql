@@ -2,7 +2,19 @@
 -- Connexion unique au site : destination après connexion
 -- (nbstyle69/AthleX-Manager#483, lot 3)
 --
--- Appliquée en prod : NON.
+-- Appliquée en prod : OUI, le 02/12/2026 à 09:47 UTC, avec PGCLIENTENCODING=UTF8,
+-- en une transaction (psql -X -1, ON_ERROR_STOP), ce fichier seul, sur feu vert de
+-- Nab. Dump des schémas public et internal avec droits
+-- db-dumps/2026-12-02/athlex-prod-public-internal-20261202T094702Z.dump,
+-- sha256 0becf835f551650530d06f36b4d765c4c4213ac27b465ab3af2350ff43615604
+-- vérifié après aller-retour, 143 TABLE DATA, 518 ACL, 349 POLICY ; recontrôle
+-- juste avant identique au précontrôle (md5 de get_my_admin_boxes au dépôt,
+-- fonction absente, 20270170 libre, destinations 2 admin / 5 manager_owner /
+-- 74 compte + 1 démo) ; résultat : fonction posée, corps au md5 du dépôt sans
+-- retour chariot, EXECUTE pour authenticated, refusé à anon et PUBLIC,
+-- get_my_admin_boxes inchangée, audit grants-prod 49/49 ; test réel en
+-- transaction annulée (admin, manager_owner, manager_coach, compte, hints
+-- étrangers ignorés, anon refusé), sans trace.
 --
 -- Objet NOUVEAU seulement : aucune fonction ni règle existante redéfinie,
 -- get_my_admin_boxes() comprise.
