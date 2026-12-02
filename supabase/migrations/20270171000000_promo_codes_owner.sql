@@ -2,7 +2,19 @@
 -- Codes promo réservés au gérant et au co-gérant (règle « argent = owner »)
 -- (nbstyle69/AthleX-Manager#482, PR à part)
 --
--- Appliquée en prod : non.
+-- Appliquée en prod : OUI, le 02/12/2026 à 11:10 UTC, avec PGCLIENTENCODING=UTF8,
+-- en une transaction (psql -X -1, ON_ERROR_STOP), ce fichier seul, sur feu vert de
+-- Nab. Dump des schémas public et internal avec droits
+-- db-dumps/2026-12-02/athlex-prod-public-internal-20261202T111030Z.dump,
+-- sha256 09bd6a7cf3249fe195d8023e04e36cc5023be98e481d76111867620a39fc9ab2
+-- vérifié après aller-retour, 143 TABLE DATA, 519 ACL, 349 POLICY ; recontrôle
+-- juste avant identique au précontrôle (règle, empreinte, droits de table,
+-- déclencheur, 0 code, 0 coach actif) ; résultat : une seule règle, empreinte
+-- 1c09aa47e099f36f4cc569a4ea63cb04, droits de table et déclencheur inchangés,
+-- les 347 autres règles de public identiques avant/après (empreinte), audit
+-- grants-prod 49/49 ; test réel en transaction annulée (coach fictif : lecture
+-- vide, INSERT refusé 42501, UPDATE et DELETE sans effet ; co-gérant fictif et
+-- clé serveur acceptés), sans trace.
 --
 -- Constat : la seule règle RLS de membership_promo_codes, promo_codes_staff_all
 -- (toutes commandes, TO authenticated, USING / WITH CHECK is_box_staff(box_id)),
