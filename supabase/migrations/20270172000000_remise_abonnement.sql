@@ -2,7 +2,19 @@
 -- Remise du super-admin sur l'abonnement AthleX d'une box : journal et état
 -- (nbstyle69/AthleX-Manager#482, lot 5, PR 1)
 --
--- Appliquée en prod : non.
+-- Appliquée en prod : OUI, le 02/12/2026 à 15:55 UTC, avec PGCLIENTENCODING=UTF8,
+-- en une transaction (psql -X -1, ON_ERROR_STOP), ce fichier seul, sur feu vert
+-- écrit de Nab. Dump des schémas public et internal avec droits
+-- db-dumps/2026-12-02/athlex-prod-public-internal-20261202T155522Z.dump,
+-- sha256 ddf96e07c313051175cb4362709b54f90c85ab94bee68099ab5b153f317078f4
+-- vérifié après aller-retour, 143 TABLE DATA, 519 ACL, 349 POLICY ; recontrôle
+-- juste avant identique au précontrôle (aucun objet du lot, numéro libre) ;
+-- résultat : table fermée aux trois rôles, RLS active sans règle, index unique
+-- partiel présent, quatre fonctions à service_role seul, journal vide ; les 224
+-- autres fonctions de public, les 60 d'internal, les 382 règles et
+-- box_subscriptions identiques avant/après (empreintes) ; audit grants-prod
+-- 49/49 ; test réel en transaction annulée (poser, seconde pose refusée,
+-- attacher, relire, retirer, relire, client refusé), journal vide ensuite.
 --
 -- Décision : le super-admin pose sur une box une remise de 1 % à 100 % sur
 -- l'abonnement AthleX, pour le premier paiement (`once`), pour un nombre de
