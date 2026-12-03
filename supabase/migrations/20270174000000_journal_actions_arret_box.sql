@@ -3,7 +3,17 @@
 -- décidés par l'arrêt de l'abonnement AthleX d'une box
 -- (nbstyle69/AthleX-Manager#501)
 --
--- Appliquée en prod : non.
+-- Appliquée en prod : OUI, le 03/12/2026 à 23:47:21 UTC, avec PGCLIENTENCODING=UTF8,
+-- en une transaction (psql -X -1, ON_ERROR_STOP), ce fichier seul, sur feu vert
+-- écrit de Nab. Dump des schémas public et internal avec droits
+-- db-dumps/2026-12-03/athlex-prod-public-internal-20261203T234630Z.dump,
+-- sha256 dabe7a516563ede6219f241b1d6bc2b6e7e7ef3ad29411b79ce227ac720b8f38
+-- relu depuis le bucket, 145 TABLE DATA, 531 ACL, 349 POLICY ; recontrôle juste
+-- avant : garde md5 d05cf020…, 20270174 absente du registre, aucun doublon
+-- (abonnement, action) ; résultat : garde md5 cd4cc821…, colonne et index
+-- présents, droits, règles et déclencheurs du journal inchangés, 3 lignes au
+-- journal inchangées, reste de la base inchangé (empreintes) ; audit grants-prod
+-- 49/49 ; test réel en transaction annulée (6 cas conformes, aucune trace).
 --
 -- Règle produit (Nab, 04/12/2026) : arrêter l'abonnement AthleX d'une box
 -- arrête aussi les abonnements en ligne de ses adhérents ; annuler un arrêt
