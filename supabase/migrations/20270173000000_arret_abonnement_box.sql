@@ -2,7 +2,17 @@
 -- Arrêt de l'abonnement AthleX d'une box par le super-admin : journal et
 -- réservation de l'e-mail au gérant (nbstyle69/AthleX-Manager#501, PR A)
 --
--- Appliquée en prod : non.
+-- Appliquée en prod : OUI, le 03/12/2026 à 21:08:46 UTC, avec PGCLIENTENCODING=UTF8,
+-- en une transaction (psql -X -1, ON_ERROR_STOP), ce fichier seul, sur feu vert
+-- écrit de Nab. Dump des schémas public et internal avec droits
+-- db-dumps/2026-12-03/athlex-prod-public-internal-20261203T210741Z.dump,
+-- sha256 b224c8a954e1e949f0751ec738a9fad26e4f3a1089cd033c3f0bcf6284ee8af5
+-- vérifié après aller-retour, 144 TABLE DATA, 524 ACL, 349 POLICY ; recontrôle
+-- juste avant identique au précontrôle (aucun objet du lot, numéro libre) ;
+-- résultat : table fermée aux trois rôles, RLS active sans règle, index unique
+-- partiel présent, cinq fonctions à la clé serveur seule, journal vide ; reste
+-- de la base inchangé (empreintes des fonctions, règles, tables, déclencheurs,
+-- box_subscriptions, journal des remises) ; audit grants-prod 49/49.
 --
 -- Décision : depuis la fiche d'une box de /admin, le super-admin arrête
 -- l'abonnement AthleX de la box, à la fin de la période (`period_end`) ou
