@@ -7,8 +7,9 @@
 -- Les écritures « serveur » (webhook, fonctions) sont jouées par le
 -- superutilisateur du rejeu, comme la clé serveur passe la garde de facturation.
 --   F0  structure : table, RLS, clé unique, droits ; fonction SECURITY DEFINER
---       fermée aux clients ; six déclencheurs AFTER ligne par ligne (le sixième,
---       demande de changement de formule, vient de 20270147) ; les
+--       fermée aux clients ; sept déclencheurs AFTER ligne par ligne (le sixième,
+--       demande de changement de formule, vient de 20270147 ; le septième,
+--       départ de l'adhérent au journal des actions, de 20270175) ; les
 --       fonctions existantes des trois tables aux md5 de prod (04/10/2026) ;
 --   F1  subscription_paid : création active (INSERT), activation d'une ligne
 --       en attente (UPDATE), réabonnement (nouvel identifiant) : une ligne
@@ -150,8 +151,8 @@ BEGIN
   END IF;
   IF (SELECT count(*) FROM pg_trigger t
        WHERE t.tgfoid = 'internal.filer_notification_gerant()'::regprocedure
-         AND t.tgenabled = 'O' AND (t.tgtype & 3) = 1) <> 6 THEN
-    RAISE EXCEPTION 'F0 : il faut six déclencheurs AFTER, ligne par ligne, actifs, sur filer_notification_gerant';
+         AND t.tgenabled = 'O' AND (t.tgtype & 3) = 1) <> 7 THEN
+    RAISE EXCEPTION 'F0 : il faut sept déclencheurs AFTER, ligne par ligne, actifs, sur filer_notification_gerant';
   END IF;
   -- Fonctions existantes des tables touchées, aux md5 de prod (04/10/2026) ;
   -- update_box_member_count : md5 du rejeu (la prod porte des CR, 82f49d09…).
@@ -378,9 +379,10 @@ BEGIN
   REVOKE EXECUTE ON FUNCTION internal.filer_notification_gerant() FROM authenticated;
 END $t$;
 
--- F9 : d'abord les retours arrière de 20270152, 20270151 puis 20270147, qui s'appuie sur
--- cette file (ordre inverse des migrations), puis celui de l'en-tête de la migration,
--- tel quel (sans BEGIN/COMMIT : on est déjà dans la transaction du test).
+-- F9 : d'abord les retours arrière de 20270175, 20270152, 20270151 puis 20270147, qui
+-- s'appuient sur cette file (ordre inverse des migrations), puis celui de l'en-tête de la
+-- migration, tel quel (sans BEGIN/COMMIT : on est déjà dans la transaction du test).
+\i supabase/retours/20270175000000_journal_depart_adherent.sql
 \i supabase/retours/20270152000000_comptoir_fin_acces.sql
 \i supabase/retours/20270151000000_paiements_comptoir_duree.sql
 \i supabase/retours/20270147000000_changement_formule.sql

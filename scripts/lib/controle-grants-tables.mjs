@@ -59,7 +59,7 @@ const TABLES_FERMEES = [
     id: 'T14',
     table: 'box_manager_notifications',
     declencheurs: 'trg_notif_gerant_',
-    nbDeclencheurs: 6, // 20270143 : cinq ; 20270147 : demande de changement de formule
+    nbDeclencheurs: 7, // 20270143 : cinq ; 20270147 : demande de changement de formule ; 20270175 : départ de l'adhérent (sur le journal des actions)
     libelle: 'la file des notifications du gérant est fermée aux clients',
     risque: 'un membre lit qui paie, qui est en impayé et qui rejoint la box, ou '
       + 'met en file une notification signée AthleX au gérant. Rejoue 20270143.',
