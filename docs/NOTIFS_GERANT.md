@@ -81,6 +81,7 @@ ligne dont la clause `WHEN` porte la transition :
 | booked_without_plan | `trg_notif_gerant_sans_formule` (INSERT box_member_alerts) | `kind = 'reservation_sans_formule'` | id de l'alerte |
 | invitation_accepted | `trg_notif_gerant_invitation` (UPDATE OF status box_invitations) | passe à `accepted` | id de l'invitation |
 | plan_change_request | `trg_notif_gerant_changement_formule` (INSERT box_plan_change_requests, migration 20270147) | aucune : une demande naît en attente | id de la demande |
+| member_left | `trg_notif_gerant_depart_adherent` (INSERT ou UPDATE OF applied_at box_member_subscription_actions, migration 20270175, #673) | arrêt `motif = 'adherent'` marqué fait (`applied_at` non NULL) | id de la ligne du journal |
 
 `plan_change_request` (`plan_id` = formule demandée) est rédigé par
 `deliver-manager-notifications` comme les autres types : FR « Demande de changement
@@ -88,7 +89,20 @@ de formule » / « {pseudo} demande à passer à {formule}. », EN « Plan chang
 « {pseudo} asked to switch to {formule}. ». Le nom de la formule est lu depuis
 `plan_id`, comme pour les autres types. Les types de `regles.ts` (`TYPES_NOTIF`) sont
 contrôlés par Jest contre la contrainte `box_manager_notifications_type_check` de la
-dernière migration qui la définit : un type ajouté d'un seul côté fait échouer le test.
+dernière migration qui la définit : un type ajouté d'un seul côté fait échouer le test
+(les deux écritures de la contrainte sont lues : `IN (…)` et `= ANY (ARRAY[…])`).
+
+`member_left` (#673, l'adhérent quitte la box ou supprime son compte avec un abonnement
+en ligne vivant) : FR « Départ d'un membre » / « {pseudo} quitte {box} : son abonnement
+s'arrête à la fin de la période payée. », EN « Member leaving » / « {pseudo} is leaving
+{box}: their subscription ends at the end of the paid period. ». Sans date : la file ne
+porte pas la fin de l'abonnement. L'auteur est le membre : un co-gérant qui part n'est
+pas notifié de son propre départ.
+
+Compte du membre supprimé (`member_id` NULL depuis 20270175, ON DELETE SET NULL) :
+aucune lecture de `profiles`, repli « Un membre » / « A member », pour tous les types.
+Type inconnu du code (ajouté en base avant le redéploiement) : ligne terminée
+`last_error = 'type_inconnu'`, sans envoi.
 
 « Nouvel abonnement » = **un nouvel identifiant d'abonnement Stripe arrive
 actif**, pas « statut vers actif » : le retour d'impayé, la reprise après pause
@@ -174,5 +188,5 @@ Tâche pg_cron quotidienne : suppression des lignes créées il y a plus de
 - SQL : `supabase/tests/notifications_gerant_file.sql` (F0 à F9), rejoué par
   `scripts/db-replay.sh` (CI db-replay, sur chaque PR) ; mutations intégrées
   et retour arrière.
-- Audit des droits : T14 (`scripts/lib/controle-grants-tables.mjs`), six déclencheurs depuis 20270147.
+- Audit des droits : T14 (`scripts/lib/controle-grants-tables.mjs`), sept déclencheurs depuis 20270175.
 - Jest : `src/__tests__/deliverManagerNotificationsRegles.test.ts` (PR B).
