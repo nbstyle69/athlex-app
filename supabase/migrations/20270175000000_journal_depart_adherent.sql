@@ -2,7 +2,23 @@
 -- Journal des actions sur les abonnements d'adhérents : départ de l'adhérent
 -- (athlex-app #673, PR 1 — migration A)
 --
--- Appliquée en prod : non.
+-- Appliquée en prod : OUI, le 04/12/2026 à 14:08:44 UTC, avec PGCLIENTENCODING=UTF8,
+-- en une transaction (psql -X -1, ON_ERROR_STOP), ce fichier seul, sur feu vert
+-- écrit de Nab (deux choix validés : member_left déposée par la base, member_id
+-- de la file en SET NULL ; actor_id de la file déjà en SET NULL, vérifié avant).
+-- Dump des schémas public et internal avec droits
+-- db-dumps/2026-12-04/athlex-prod-public-internal-20261204T140740Z.dump,
+-- sha256 384aeca3ec1ec1caf22099fe9e0bfa6c37f1a5eba2698a0db6218b93812c4332
+-- relu depuis le bucket, 145 TABLE DATA, 531 ACL, 349 POLICY ; recontrôle juste
+-- avant : précontrôle de ce fichier conforme, garde md5 cd4cc821…, dépôt
+-- md5 df14724f…, 20270175 absente du registre ; résultat : garde md5 cfce448a…,
+-- dépôt md5 ef6e6ca9…, déclencheur trg_notif_gerant_depart_adherent présent,
+-- droits du journal, de la file et des fonctions inchangés ; journal (3 lignes),
+-- file (2 lignes) et box_members (58 lignes) inchangés (empreintes) ; reste du
+-- catalogue inchangé (fonctions, règles, droits, déclencheurs, contraintes,
+-- index, colonnes hors lot) ; audit grants-prod 49/49 (T14 : sept
+-- déclencheurs) ; test réel en transaction annulée (4 cas conformes, aucune
+-- trace).
 --
 -- Règle produit (Nab, 04/12/2026) : quitter sa box ou supprimer son compte
 -- avec un abonnement en ligne vivant arrête cet abonnement à la fin de la
