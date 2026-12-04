@@ -97,8 +97,11 @@ DO $t$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'box_member_subscription_actions'
                    AND column_name = 'box_stop_id' AND data_type = 'uuid' AND is_nullable = 'YES')
-     OR EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'public.box_member_subscription_actions'::regclass AND contype = 'f') THEN
-    RAISE EXCEPTION 'K0 : colonne box_stop_id absente, obligatoire, ou clé étrangère présente';
+     -- 20270175 : seules member_id et actor_id ont une clé étrangère (profils, ON DELETE SET NULL) ; box_stop_id n'en a pas.
+     OR EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'public.box_member_subscription_actions'::regclass AND contype = 'f'
+                  AND pg_get_constraintdef(oid) NOT IN ('FOREIGN KEY (member_id) REFERENCES profiles(id) ON DELETE SET NULL',
+                                                        'FOREIGN KEY (actor_id) REFERENCES profiles(id) ON DELETE SET NULL')) THEN
+    RAISE EXCEPTION 'K0 : colonne box_stop_id absente, obligatoire, ou clé étrangère inattendue';
   END IF;
   IF (SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = 'box_member_subscription_actions_action_check')
        IS DISTINCT FROM 'CHECK ((action = ANY (ARRAY[''stop''::text, ''reprise''::text])))'
@@ -106,8 +109,9 @@ BEGIN
        IS DISTINCT FROM 'CHECK (((action <> ''reprise''::text) OR (box_stop_id IS NOT NULL)))' THEN
     RAISE EXCEPTION 'K0 : contraintes d''action inattendues';
   END IF;
+  -- 20270175 : le motif entre dans la clé (vide pour les arrêts du gérant et de la box : unicité inchangée).
   IF (SELECT indexdef FROM pg_indexes WHERE indexname = 'box_member_subscription_actions_stripe_unique')
-       IS DISTINCT FROM 'CREATE UNIQUE INDEX box_member_subscription_actions_stripe_unique ON public.box_member_subscription_actions USING btree (stripe_subscription_id, action, box_stop_id) NULLS NOT DISTINCT WHERE (stripe_subscription_id IS NOT NULL)' THEN
+       IS DISTINCT FROM 'CREATE UNIQUE INDEX box_member_subscription_actions_stripe_unique ON public.box_member_subscription_actions USING btree (stripe_subscription_id, action, box_stop_id, motif) NULLS NOT DISTINCT WHERE (stripe_subscription_id IS NOT NULL)' THEN
     RAISE EXCEPTION 'K0 : index d''unicité inattendu';
   END IF;
   IF (SELECT count(*) FROM pg_trigger WHERE tgrelid = 'public.box_member_subscription_actions'::regclass AND NOT tgisinternal
@@ -125,10 +129,10 @@ BEGIN
      OR NOT has_table_privilege('service_role', 'public.box_member_subscription_actions', 'INSERT') THEN
     RAISE EXCEPTION 'K0 : droits du journal changés';
   END IF;
-  -- La définition de la garde est figée : toute retouche passe par une migration.
+  -- La définition de la garde est figée : toute retouche passe par une migration (redéfinie par 20270175).
   IF md5(replace(pg_get_functiondef('internal.box_member_subscription_actions_gardes()'::regprocedure), chr(13), ''))
-       IS DISTINCT FROM 'cd4cc821d883e8cc4760c72301f23005' THEN
-    RAISE EXCEPTION 'K0 : la garde n''est plus celle de 20270174 (md5 %)',
+       IS DISTINCT FROM 'cfce448ae8e4c907a0c3b34b0b53b25f' THEN
+    RAISE EXCEPTION 'K0 : la garde n''est plus celle de 20270175 (md5 %)',
       md5(replace(pg_get_functiondef('internal.box_member_subscription_actions_gardes()'::regprocedure), chr(13), ''));
   END IF;
 END $t$;
@@ -214,6 +218,8 @@ VALUES (pg_temp.u('b174', 1), pg_temp.u('d174', 4), pg_temp.u('a174', 4), 'stop'
 SAVEPOINT avant_retour;
 \set ON_ERROR_STOP off
 \echo '    (R1 : le refus attendu du retour arrière suit)'
+-- D'abord le retour de 20270175, qui s'appuie sur ce journal (ordre inverse des migrations).
+\i supabase/retours/20270175000000_journal_depart_adherent.sql
 \i supabase/retours/20270174000000_journal_actions_arret_box.sql
 \set ON_ERROR_STOP on
 \if :ERROR
@@ -227,6 +233,7 @@ SELECT 1 / 0;
 ROLLBACK TO SAVEPOINT avant_lignes;
 INSERT INTO public.box_member_subscription_actions (box_id, box_member_id, member_id, action, mode, stripe_subscription_id, actor_id)
 VALUES (pg_temp.u('b174', 1), pg_temp.u('d174', 4), pg_temp.u('a174', 4), 'stop', 'period_end', 'sub_R1', pg_temp.u('a174', 7));
+\i supabase/retours/20270175000000_journal_depart_adherent.sql
 \i supabase/retours/20270174000000_journal_actions_arret_box.sql
 DO $r$
 BEGIN

@@ -16,7 +16,8 @@
 --   J6  une même souscription Stripe ne s'arrête qu'une fois ; sans identifiant
 --       Stripe, plusieurs lignes restent possibles ;
 --   J7  supprimer un membre (adhésion puis compte) ou une box n'est pas bloqué,
---       et l'historique reste intact ;
+--       et l'historique reste intact ; depuis 20270175, seule la référence au
+--       compte supprimé (member_id) devient vide ;
 --   J8  à l'insertion : box inconnue, adhésion d'un autre membre, auteur non
 --       gérant → refusés ;
 --   J9  ni anon ni authenticated ne peuvent écrire, même le gérant ;
@@ -220,13 +221,19 @@ BEGIN
   PERFORM set_config('role', 'none', true);
 
   -- ── J7 : supprimer un membre ou une box n'est pas bloqué, l'historique reste ─
-  SELECT md5(string_agg(to_jsonb(a)::text, '|' ORDER BY id)) INTO v_avant
+  -- 20270175 : member_id devient vide à la suppression du compte (ON DELETE SET NULL) ; tout le reste est intact.
+  SELECT md5(string_agg((to_jsonb(a) - 'member_id')::text, '|' ORDER BY id)) INTO v_avant
     FROM public.box_member_subscription_actions a WHERE box_id IN (b1, b2);
+  IF NOT EXISTS (SELECT 1 FROM public.box_member_subscription_actions WHERE member_id = m2) THEN
+    RAISE EXCEPTION 'J7 : aucune ligne du membre supprimé : le contrôle ne prouverait rien';
+  END IF;
   DELETE FROM public.box_members WHERE id = bm_m2;          -- le membre quitte la box
   DELETE FROM auth.users WHERE id = m2;                     -- puis supprime son compte
   DELETE FROM public.boxes WHERE id = b2;                   -- et une box disparaît
-  IF (SELECT md5(string_agg(to_jsonb(a)::text, '|' ORDER BY id))
-        FROM public.box_member_subscription_actions a WHERE box_id IN (b1, b2)) IS DISTINCT FROM v_avant THEN
+  IF (SELECT md5(string_agg((to_jsonb(a) - 'member_id')::text, '|' ORDER BY id))
+        FROM public.box_member_subscription_actions a WHERE box_id IN (b1, b2)) IS DISTINCT FROM v_avant
+     OR EXISTS (SELECT 1 FROM public.box_member_subscription_actions WHERE member_id = m2)
+     OR NOT EXISTS (SELECT 1 FROM public.box_member_subscription_actions WHERE box_member_id = bm_m2 AND member_id IS NULL) THEN
     RAISE EXCEPTION 'J7 : l''historique a changé après la suppression d''un membre ou d''une box';
   END IF;
 

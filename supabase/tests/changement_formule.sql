@@ -276,7 +276,7 @@ BEGIN
     ('internal.refus_changement_formule(uuid,uuid,uuid)', '8cc12cb3197cc5cf71c284357a1fba2f'),
     ('public.get_my_membership_billing()', 'e1ea48e62a72b96753ba00fd93bdde69'), -- redéfinie par 20270152
     ('internal.garder_facturation_membre()', '483768906753de48dd9b48454f877f23'), -- redéfinie par 20270151
-    ('internal.filer_notification_gerant()', 'df14724f0a600ea18fb1056e7148b940')
+    ('internal.filer_notification_gerant()', 'ef6e6ca90dfab7a129f29203a39a2b05') -- redéfinie par 20270175 (branche member_left)
   ) a(fn, attendu)
   WHERE md5(pg_temp.def(a.fn)) IS DISTINCT FROM a.attendu;
   IF v IS NOT NULL THEN RAISE EXCEPTION 'C0 : définitions différentes du fichier : %', v; END IF;
@@ -651,15 +651,17 @@ BEGIN
         'public.cancel_plan_change_request(uuid,uuid)', 'public.decide_plan_change_request(uuid,uuid,boolean)',
         'internal.refus_changement_formule(uuid,uuid,uuid)', 'internal.garder_facturation_membre()',
         'internal.filer_notification_gerant()']) f)
-     IS DISTINCT FROM '0208fa64ff58d791616d4082d2d70cf3,a9870f673308612fa98420b29cd84de6,8cc12cb3197cc5cf71c284357a1fba2f,483768906753de48dd9b48454f877f23,df14724f0a600ea18fb1056e7148b940'
+     IS DISTINCT FROM '0208fa64ff58d791616d4082d2d70cf3,a9870f673308612fa98420b29cd84de6,8cc12cb3197cc5cf71c284357a1fba2f,483768906753de48dd9b48454f877f23,ef6e6ca90dfab7a129f29203a39a2b05'
      OR (SELECT md5(pg_get_triggerdef(oid)) FROM pg_trigger WHERE tgname = 'trg_box_members_garde_facturation') <> '3aec5ba9a7b7ba60ea9ec4423fbcf71e' THEN
     RAISE EXCEPTION 'M : une définition mutée n''est pas revenue';
   END IF;
 END $t$;
 
 -- ── R : retour arrière ────────────────────────────────────────────────────────
--- D'abord ceux de 20270152 (get_my_membership_billing) et de 20270151 (la
--- garde), qui redéfinissent après 20270147 (ordre inverse des migrations).
+-- D'abord ceux de 20270175 (dépôt des notifications), de 20270152
+-- (get_my_membership_billing) et de 20270151 (la garde), qui redéfinissent
+-- après 20270147 (ordre inverse des migrations).
+\i supabase/retours/20270175000000_journal_depart_adherent.sql
 \i supabase/retours/20270152000000_comptoir_fin_acces.sql
 \i supabase/retours/20270151000000_paiements_comptoir_duree.sql
 \i supabase/retours/20270147000000_changement_formule.sql
