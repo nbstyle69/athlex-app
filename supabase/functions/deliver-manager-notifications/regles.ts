@@ -6,6 +6,7 @@
 /** Les types de la file : ceux de la contrainte box_manager_notifications_type_check (contrôlé par le test). */
 export const TYPES_NOTIF = [
   'subscription_paid', 'payment_failed', 'booked_without_plan', 'invitation_accepted', 'plan_change_request',
+  'member_left', // 20270175 : l'adhérent quitte la box ou supprime son compte (#673)
 ] as const;
 export type TypeNotif = typeof TYPES_NOTIF[number];
 
@@ -14,7 +15,8 @@ export type Ligne = {
   id: string;
   box_id: string;
   type: TypeNotif;
-  member_id: string;
+  /** Vide quand le compte du membre est supprimé (20270175, ON DELETE SET NULL) : repli « Un membre ». */
+  member_id: string | null;
   plan_id: string | null;
   class_starts_at: string | null;
   /** Le gérant qui a fait le geste (inscription sans formule) : pas notifié de son propre geste. */
@@ -120,6 +122,9 @@ export function rediger(type: TypeNotif, langue: 'fr' | 'en', v: Valeurs): { tit
       };
       case 'invitation_accepted': return { title: 'Invitation accepted', body: `${membre} joined ${v.box}.` };
       case 'plan_change_request': return { title: 'Plan change request', body: `${membre} asked to switch to ${formule}.` };
+      case 'member_left': return {
+        title: 'Member leaving', body: `${membre} is leaving ${v.box}: their subscription ends at the end of the paid period.`,
+      };
     }
   }
   const membre = v.membre ?? 'Un membre';
@@ -135,6 +140,10 @@ export function rediger(type: TypeNotif, langue: 'fr' | 'en', v: Valeurs): { tit
     };
     case 'invitation_accepted': return { title: 'Invitation acceptée', body: `${membre} a rejoint ${v.box}.` };
     case 'plan_change_request': return { title: 'Demande de changement de formule', body: `${membre} demande à passer à ${formule}.` };
+    // #673 : la file ne porte pas la date de fin de l'abonnement ; aucune date n'est inventée.
+    case 'member_left': return {
+      title: "Départ d'un membre", body: `${membre} quitte ${v.box} : son abonnement s'arrête à la fin de la période payée.`,
+    };
   }
 }
 
@@ -181,7 +190,13 @@ export async function traiterFile(acces: Acces): Promise<Bilan> {
 
 type Issue = { ok: true; delivered: number; erreur: string | null } | { ok: false; erreur: string };
 
+/** Un type que ce code ne connaît pas (ajouté en base avant le redéploiement) : terminé sans envoi, jamais un push vide. */
+export function typeConnu(type: string): type is TypeNotif {
+  return (TYPES_NOTIF as readonly string[]).includes(type);
+}
+
 async function envoyerLigne(acces: Acces, ligne: Ligne): Promise<Issue> {
+  if (!typeConnu(ligne.type)) return { ok: true, delivered: 0, erreur: 'type_inconnu' };
   const box = await acces.box(ligne.box_id);
   if (!box) return { ok: true, delivered: 0, erreur: 'box_absente' };
   if (box.archived_at) return { ok: true, delivered: 0, erreur: 'box_archivee' };
@@ -197,7 +212,9 @@ async function envoyerLigne(acces: Acces, ligne: Ligne): Promise<Issue> {
   if (jetons.length === 0) return { ok: true, delivered: 0, erreur: null };
 
   const valeurs: Valeurs = {
-    membre: await acces.pseudo(ligne.member_id),
+    // Compte supprimé (member_id vide) : aucune lecture, repli « Un membre ». Lire profiles
+    // avec un identifiant vide échoue (uuid invalide) et la ligne ne partirait jamais.
+    membre: ligne.member_id ? await acces.pseudo(ligne.member_id) : null,
     formule: ligne.plan_id ? await acces.formule(ligne.plan_id) : null,
     heure: ligne.class_starts_at ? heureParis(ligne.class_starts_at) : null,
     box: box.name,

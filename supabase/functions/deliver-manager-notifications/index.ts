@@ -3,7 +3,8 @@
 // Envoie au gérant et aux co-gérants les notifications push mises en file
 // dans `box_manager_notifications` (migration 20270143) : nouvel abonnement,
 // paiement échoué, inscription sans formule, invitation acceptée, demande de
-// changement de formule (migration 20270147).
+// changement de formule (migration 20270147), départ d'un membre (migration
+// 20270175, #673).
 //
 // Auth : appelée seulement par pg_cron, chaque minute, avec `x-cron-secret`
 // (comparé à CRON_SECRET, refus si l'un manque — fail-closed, comme les autres
