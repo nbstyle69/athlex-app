@@ -46,6 +46,7 @@ function acces(m: Monde) {
   const liberees: Array<[string, string]> = [];
   const reservees: string[] = [];
   const journal: string[] = [];
+  const lectures: string[] = [];
   let appelExpo = 0;
   const panne = <T>(nom: keyof Acces, v: T): T => {
     if (m.panne === nom) throw m.panneMessage ?? new Echec(`lecture_${String(nom)}`);
@@ -59,8 +60,17 @@ function acces(m: Monde) {
     },
     box: async () => panne('box', m.box),
     cogerants: async () => panne('cogerants', m.staff),
-    pseudo: async (id) => panne('pseudo', m.pseudos?.[id] ?? null),
-    formule: async (id) => panne('formule', id === PLAN ? 'Illimité' : null),
+    // Comme en base : lire profiles avec un identifiant vide échoue (uuid invalide, PostgREST id=eq.null).
+    pseudo: async (id) => {
+      lectures.push(`pseudo:${id}`);
+      if (!id) throw new Echec('lecture_pseudo');
+      return panne('pseudo', m.pseudos?.[id] ?? null);
+    },
+    formule: async (id) => {
+      lectures.push(`formule:${id}`);
+      if (!id) throw new Echec('lecture_formule');
+      return panne('formule', id === PLAN ? 'Illimité' : null);
+    },
     coupes: async (ids) => panne('coupes', (m.coupes ?? []).filter((id) => ids.includes(id))),
     jetons: async (ids) => panne('jetons', m.jetons.filter((j) => ids.includes(j.user_id))),
     envoyerExpo: async (messages) => {
@@ -73,7 +83,7 @@ function acces(m: Monde) {
     liberer: async (id, e) => { panne('liberer', null); liberees.push([id, e]); },
     journaliser: (message) => { journal.push(message); },
   };
-  return { a, lots, terminees, liberees, reservees, journal };
+  return { a, lots, terminees, liberees, reservees, journal, lectures };
 }
 
 const ligne = (o: Partial<Ligne> = {}): Ligne => ({
@@ -132,6 +142,9 @@ describe('textes validés (FR / EN), heure à Paris', () => {
     ['invitation_accepted', 'Invitation acceptée', 'nab_wod a rejoint CrossFit Lyon.', 'Invitation accepted', 'nab_wod joined CrossFit Lyon.'],
     ['plan_change_request', 'Demande de changement de formule', 'nab_wod demande à passer à Illimité.',
       'Plan change request', 'nab_wod asked to switch to Illimité.'],
+    // #673 : sans date (la file ne porte pas la fin de l'abonnement).
+    ['member_left', "Départ d'un membre", "nab_wod quitte CrossFit Lyon : son abonnement s'arrête à la fin de la période payée.",
+      'Member leaving', 'nab_wod is leaving CrossFit Lyon: their subscription ends at the end of the paid period.'],
   ];
 
   it('chaque type de la file a son texte, en français et en anglais', () => {
@@ -161,6 +174,16 @@ describe('textes validés (FR / EN), heure à Paris', () => {
       for (const langue of ['fr', 'en'] as const) expect(rediger(type, langue, vide).body).not.toMatch(/null|undefined/);
     }
     expect(rediger('booked_without_plan', 'fr', vide).body).toBe('Un membre a été inscrit à un cours sans formule active.');
+    expect(rediger('member_left', 'fr', vide).body).toBe("Un membre quitte B : son abonnement s'arrête à la fin de la période payée.");
+    expect(rediger('member_left', 'en', vide).body).toBe('A member is leaving B: their subscription ends at the end of the paid period.');
+  });
+
+  it('repli « Un membre » / « A member » pour TOUS les types quand le membre manque', () => {
+    const vide = { membre: null, formule: null, heure: null, box: 'B' };
+    for (const type of TYPES_NOTIF) {
+      expect(rediger(type, 'fr', vide).body).toMatch(/Un membre/);
+      expect(rediger(type, 'en', vide).body).toMatch(/A member/);
+    }
   });
 });
 
@@ -168,17 +191,22 @@ describe('parité avec la base : les types de la file', () => {
   // La dernière migration qui (re)définit box_manager_notifications_type_check fait foi.
   const typesDeLaBase = (): string[] => {
     const dossier = 'supabase/migrations';
-    const motif = /box_manager_notifications_type_check\s+CHECK \(type IN \(([^)]*)\)\)/;
+    // Deux écritures de la contrainte : `CHECK (type IN (…))` (20270143, 20270147) et
+    // `CHECK (type = ANY (ARRAY[…]))` (20270175). Sans la seconde, la migration la plus
+    // récente était ignorée en silence et le test se comparait à une liste périmée.
+    const motif = /box_manager_notifications_type_check\s+CHECK \(type (?:IN \(([^)]*)\)|= ANY \(ARRAY\[([^\]]*)\]\))\)/;
     const fichier = fs.readdirSync(path.join(RACINE, dossier)).filter((f) => f.endsWith('.sql')).sort()
       .filter((f) => motif.test(lire(`${dossier}/${f}`))).pop();
     expect(fichier).toBeDefined();
-    const liste = (lire(`${dossier}/${fichier}`).match(motif) as RegExpMatchArray)[1];
-    return [...liste.matchAll(/'([a-z_]+)'/g)].map((m) => m[1]);
+    const m = lire(`${dossier}/${fichier}`).match(motif) as RegExpMatchArray;
+    const liste = m[1] ?? m[2];
+    return [...liste.matchAll(/'([a-z_]+)'/g)].map((x) => x[1]);
   };
 
   it('regles.ts connaît exactement les types de la contrainte (ni plus, ni moins)', () => {
     const base = typesDeLaBase();
     expect(base).toContain('plan_change_request');
+    expect(base).toContain('member_left');
     expect([...TYPES_NOTIF].sort()).toEqual([...base].sort());
   });
 });
@@ -345,6 +373,74 @@ describe('traiterFile : erreur → nouvelle tentative', () => {
     const { a, reservees } = acces(monde({ panne: 'aEnvoyer' }));
     await expect(traiterFile(a)).rejects.toThrow('lecture_aEnvoyer');
     expect(reservees).toHaveLength(0);
+  });
+});
+
+describe('#673 : départ d\'un membre, compte supprimé, formule absente, type inconnu', () => {
+  it('member_left : envoyé au gérant et au co-gérant, chacun dans sa langue, auteur (le membre) exclu', async () => {
+    const { a, lots, terminees } = acces(monde({ lignes: [ligne({ type: 'member_left', actor_id: M })] }));
+    expect(await traiterFile(a)).toEqual({ lues: 1, envoyees: 1, echecs: 0, prises_ailleurs: 0 });
+    expect(lots[0]).toEqual([
+      { to: 'ExponentPushToken[g]', sound: 'default', title: "Départ d'un membre",
+        body: "nab_wod quitte CrossFit Lyon : son abonnement s'arrête à la fin de la période payée.",
+        data: { type: 'member_left', box_id: BOX } },
+      { to: 'ExponentPushToken[c]', sound: 'default', title: 'Member leaving',
+        body: 'nab_wod is leaving CrossFit Lyon: their subscription ends at the end of the paid period.',
+        data: { type: 'member_left', box_id: BOX } },
+    ]);
+    expect(terminees).toEqual([['n1', 2, null]]);
+  });
+
+  it("member_left d'un co-gérant (auteur = lui-même) : il n'est pas notifié de son propre départ", async () => {
+    const { a, lots } = acces(monde({ lignes: [ligne({ type: 'member_left', member_id: C, actor_id: C })], pseudos: { [C]: 'co_gerant' } }));
+    await traiterFile(a);
+    expect(lots[0].map((msg) => msg.to)).toEqual(['ExponentPushToken[g]']);
+  });
+
+  it.each([...TYPES_NOTIF])('%s, compte du membre supprimé (member_id vide) : livré avec « Un membre », sans lire profiles', async (type) => {
+    const { a, lots, terminees, liberees, lectures } = acces(monde({
+      lignes: [ligne({ type, member_id: null, plan_id: null, class_starts_at: null })],
+    }));
+    expect(await traiterFile(a)).toEqual({ lues: 1, envoyees: 1, echecs: 0, prises_ailleurs: 0 });
+    expect(liberees).toEqual([]);
+    expect(terminees).toEqual([['n1', 2, null]]);
+    expect(lectures.filter((l) => l.startsWith('pseudo:'))).toEqual([]);
+    const [fr, en] = lots[0];
+    expect(fr.body).toMatch(/Un membre/);
+    expect(en.body).toMatch(/A member/);
+    for (const msg of lots[0]) expect(`${msg.title} ${msg.body}`).not.toMatch(/null|undefined/);
+  });
+
+  it('formule absente (plan_id vide) : pas de lecture, repli « sa formule », livré', async () => {
+    const { a, lots, terminees, lectures } = acces(monde({ lignes: [ligne({ type: 'payment_failed', plan_id: null })] }));
+    expect(await traiterFile(a)).toEqual({ lues: 1, envoyees: 1, echecs: 0, prises_ailleurs: 0 });
+    expect(lectures.filter((l) => l.startsWith('formule:'))).toEqual([]);
+    expect(lots[0][0].body).toBe('Le paiement de nab_wod pour sa formule a échoué.');
+    expect(terminees).toEqual([['n1', 2, null]]);
+  });
+
+  it('type inconnu (ajouté en base avant le redéploiement) : terminé « type_inconnu », sans lecture ni Expo, les suivantes partent', async () => {
+    const { a, lots, terminees, liberees, lectures } = acces(monde({
+      lignes: [ligne({ id: 'x', type: 'membre_parti' as TypeNotif }), ligne({ id: 'n2' })],
+    }));
+    expect(await traiterFile(a)).toEqual({ lues: 2, envoyees: 2, echecs: 0, prises_ailleurs: 0 });
+    expect(terminees).toEqual([['x', 0, 'type_inconnu'], ['n2', 2, null]]);
+    expect(liberees).toEqual([]);
+    expect(lots).toHaveLength(1);
+    expect(lots[0].every((msg) => msg.title && msg.body)).toBe(true);
+    expect(lectures).toEqual([`pseudo:${M}`, `formule:${PLAN}`]);
+  });
+
+  it('journaux sans donnée personnelle : rien pour un départ livré ; un échec ne journalise que le code', async () => {
+    const ok = acces(monde({ lignes: [ligne({ type: 'member_left' })] }));
+    await traiterFile(ok.a);
+    expect(ok.journal).toEqual([]);
+    const ko = acces(monde({ lignes: [ligne({ type: 'member_left' })], panne: 'pseudo' }));
+    await traiterFile(ko.a);
+    expect(ko.liberees).toEqual([['n1', 'lecture_pseudo']]);
+    expect(ko.journal.join(' ')).not.toMatch(/nab_wod|@|CrossFit/);
+    expect(ko.journal.join(' ')).not.toContain(M);
+    expect(ko.journal.join(' ')).not.toContain(BOX);
   });
 });
 
