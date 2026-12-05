@@ -1,7 +1,7 @@
 module.exports = {
   preset: 'ts-jest',
   testEnvironment: 'node',
-  roots: ['<rootDir>/src', '<rootDir>/packages', '<rootDir>/scripts/demo-vitrine'],
+  roots: ['<rootDir>/src', '<rootDir>/packages', '<rootDir>/scripts/demo-vitrine', '<rootDir>/scripts/once'],
   testMatch: ['**/__tests__/**/*.test.ts'],
   moduleFileExtensions: ['ts', 'tsx', 'js', 'json'],
   globalSetup: '<rootDir>/jest.globalSetup.js',
