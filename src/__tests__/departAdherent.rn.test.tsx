@@ -37,6 +37,7 @@ jest.mock('../lib/supabase', () => {
   const BOXES = [
     { box_id: 'b1', role: 'member', boxes: { id: 'b1', name: 'Box Une', owner_id: 'u9' } },
     { box_id: 'b2', role: 'member', boxes: { id: 'b2', name: 'Box Deux', owner_id: 'u8' } },
+    { box_id: 'b3', role: 'member', boxes: { id: 'b3', name: 'Box Trois', owner_id: 'u7' } },
   ];
   const builder = (table: string) => {
     const filtres: Record<string, unknown> = {};
@@ -128,7 +129,7 @@ describe('Quitter ma box : la route d’abord', () => {
     const r = await quitter('b1');
     expect(r).toEqual({ error: null });
     expect(effacements()).toEqual([{ table: 'box_members', member_id: 'me', box_id: 'b1' }]);
-    expect(auth.myBoxes.map((e) => e.box.id)).toEqual(['b2']);
+    expect(auth.myBoxes.map((e) => e.box.id)).toEqual(['b2', 'b3']);
     expect(auth.currentBox?.id).toBe('b2');
   });
 
@@ -140,7 +141,7 @@ describe('Quitter ma box : la route d’abord', () => {
     expect(effacements()).toEqual([]);
     expect(r.error).toBeNull();
     expect(r.notice).toBe('Ton abonnement à Box Une prendra fin le 2 janvier 2027. Tu gardes l\'accès à ta box jusqu\'à cette date.');
-    expect(auth.myBoxes.map((e) => e.box.id)).toEqual(['b1', 'b2']);
+    expect(auth.myBoxes.map((e) => e.box.id)).toEqual(['b1', 'b2', 'b3']);
     expect(auth.currentBox?.id).toBe('b1');
   });
 
@@ -166,7 +167,7 @@ describe('Quitter ma box : la route d’abord', () => {
     const r = await quitter('b1');
     expect(effacements()).toEqual([]);
     expect(r).toEqual({ error: ECHEC() });
-    expect(auth.myBoxes.map((e) => e.box.id)).toEqual(['b1', 'b2']);
+    expect(auth.myBoxes.map((e) => e.box.id)).toEqual(['b1', 'b2', 'b3']);
   });
 
   it('R6 : quitter une box NON active efface cette box, la box active reste la même', async () => {
@@ -176,7 +177,17 @@ describe('Quitter ma box : la route d’abord', () => {
     expect(appels[0].body).toEqual({ reason: 'leave_box', box_id: 'b2' });
     expect(effacements()).toEqual([{ table: 'box_members', member_id: 'me', box_id: 'b2' }]);
     expect(auth.currentBox?.id).toBe('b1');
-    expect(auth.myBoxes.map((e) => e.box.id)).toEqual(['b1']);
+    expect(auth.myBoxes.map((e) => e.box.id)).toEqual(['b1', 'b3']);
+  });
+
+  it('R6 : box active b2, quitter b3 (non active) : la box active reste b2', async () => {
+    await monter();
+    await act(async () => { await auth.switchBox('b2'); });
+    reponse = box({ box_id: 'b3', statut: 'rien_a_faire', fin: null, email: null });
+    await quitter('b3');
+    expect(effacements()).toEqual([{ table: 'box_members', member_id: 'me', box_id: 'b3' }]);
+    expect(auth.currentBox?.id).toBe('b2');
+    expect(auth.myBoxes.map((e) => e.box.id)).toEqual(['b1', 'b2']);
   });
 
   it('R6 : sans box précisée, c’est la box active (comportement de l’appel existant)', async () => {
