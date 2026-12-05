@@ -702,3 +702,38 @@ describe('Profil & Accueil, anglais : aucun texte français', () => {
     expect({ name, french, unchanged }).toEqual({ name, french: [], unchanged: [] });
   });
 });
+
+// ── #673 R6 : « Quitter » une box non active vise CETTE box ──────────────────
+// Avant : `switchBox(b2)` puis `leaveBox()`, qui lisait la box active de la
+// fermeture du rendu (b1) : c'est b1 qui était quittée.
+describe('#673 : quitter une box non active, et la suite du départ', () => {
+  const quitterBoxBeta = async () => {
+    const r = await mount(<ProfileScreen />);
+    await pressText(r, { fr: 'Quitter', en: 'Leave' });
+    expect((Alert.alert as jest.Mock).mock.calls.at(-1)?.[1]).toContain('Box Beta');
+    await pressAlertButton(1);
+  };
+
+  it('R6 : leaveBox reçoit la box choisie (b2), sans changer de box active', async () => {
+    await quitterBoxBeta();
+    expect(mockState.auth.leaveBox).toHaveBeenCalledTimes(1);
+    expect(mockState.auth.leaveBox).toHaveBeenCalledWith('b2');
+    expect(mockState.auth.switchBox).not.toHaveBeenCalled();
+  });
+
+  it('abonnement arrêté : le message daté du départ s’affiche', async () => {
+    mockState.auth.leaveBox = jest.fn(async () => ({ error: null, notice: 'Ton abonnement à Box Beta prendra fin le 4 janvier 2027.' }));
+    await quitterBoxBeta();
+    expect((Alert.alert as jest.Mock).mock.calls.at(-1)?.slice(0, 2)).toEqual([
+      i18n.t('profile.alerts.leaveScheduledTitle'), 'Ton abonnement à Box Beta prendra fin le 4 janvier 2027.',
+    ]);
+  });
+
+  it('échec : le message d’erreur s’affiche', async () => {
+    mockState.auth.leaveBox = jest.fn(async () => ({ error: i18n.t('profile.alerts.stopSubscriptionFailed') }));
+    await quitterBoxBeta();
+    expect((Alert.alert as jest.Mock).mock.calls.at(-1)?.slice(0, 2)).toEqual([
+      i18n.t('common.error'), i18n.t('profile.alerts.stopSubscriptionFailed'),
+    ]);
+  });
+});

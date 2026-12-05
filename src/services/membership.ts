@@ -244,6 +244,44 @@ export function cancelMembershipPlanChange(boxId?: string): Promise<MembershipRe
   return callSite('/api/change-membership-plan/cancel', { method: 'POST', ...(boxId ? { body: { box_id: boxId } } : {}) });
 }
 
+/** Une box dans la réponse de `POST /api/me/stop-my-subscriptions` (AthleX-Manager#505). */
+export type StopBoxResult =
+  | { box_id: string; statut: 'arrete' | 'deja_arrete' | 'rien_a_faire'; fin: string | null; email: string | null }
+  | { box_id: string; code: string };
+export type StopResult = MembershipResult<{ ok: true; boxes: StopBoxResult[] }>;
+
+/**
+ * L'adhérent arrête lui-même ses abonnements en ligne, à la fin de la période
+ * payée, avant de quitter une box ou de supprimer son compte (athlex-app #673).
+ * Seul un 200 vaut accord : tout le reste (409 STOP_FAILED, réseau…) est un échec.
+ */
+export function stopMySubscriptions(
+  body: { reason: 'leave_box'; box_id: string } | { reason: 'delete_account' },
+): Promise<StopResult> {
+  return callSite('/api/me/stop-my-subscriptions', { method: 'POST', body });
+}
+
+/**
+ * Ce que fait « Quitter ma box » après l'appel : effacer l'adhésion (comptoir
+ * ou sans abonnement), ne rien effacer et annoncer la fin programmée
+ * (abonnement en ligne arrêté), ou ne rien effacer et signaler l'échec.
+ */
+export type IssueDepart = { kind: 'delete' } | { kind: 'scheduled'; message: string } | { kind: 'error'; message: string };
+
+export function issueDepart(r: StopResult, boxId: string, boxName: string): IssueDepart {
+  const echec: IssueDepart = { kind: 'error', message: i18n.t('profile.alerts.stopSubscriptionFailed') };
+  if (!r.ok) return echec;
+  const b = r.data.boxes?.find((x) => x.box_id === boxId);
+  if (!b || 'code' in b) return echec;
+  if (b.statut === 'rien_a_faire') return { kind: 'delete' };
+  if (b.statut !== 'arrete' && b.statut !== 'deja_arrete') return echec;
+  if (!b.fin) return { kind: 'scheduled', message: i18n.t('profile.alerts.leaveScheduledMsgNoDate', { name: boxName }) };
+  const date = new Date(b.fin).toLocaleDateString(dateLocale(), {
+    day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris',
+  });
+  return { kind: 'scheduled', message: i18n.t('profile.alerts.leaveScheduledMsg', { name: boxName, date }) };
+}
+
 /**
  * Le moyen de paiement dans la langue de l'app : le site l'envoie en français
  * (« Carte •••• 4242 », « Prélèvement SEPA •••• 1234 »). Un texte inconnu est

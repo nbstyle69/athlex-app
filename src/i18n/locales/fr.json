@@ -1237,7 +1237,11 @@
       "deleteLastTitle": "Dernière confirmation",
       "deleteLastMsg": "Es-tu vraiment sûr ? Il n'y a aucun moyen de récupérer ton compte.",
       "deleteNo": "Non, annuler",
-      "deleteYes": "Oui, supprimer"
+      "deleteYes": "Oui, supprimer",
+      "leaveScheduledTitle": "Départ enregistré",
+      "leaveScheduledMsg": "Ton abonnement à {{name}} prendra fin le {{date}}. Tu gardes l'accès à ta box jusqu'à cette date.",
+      "leaveScheduledMsgNoDate": "Ton abonnement à {{name}} prendra fin à la fin de la période payée. Tu gardes l'accès à ta box jusqu'à cette date.",
+      "stopSubscriptionFailed": "Impossible d'arrêter ton abonnement pour le moment. Réessaie plus tard ou contacte ta box."
     },
     "athlexSub": {
       "title": "Abonnement AthleX",
