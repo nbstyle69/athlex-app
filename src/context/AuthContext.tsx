@@ -17,6 +17,7 @@ import { EMAIL_CONFIRMED_URL, UPDATE_PASSWORD_URL } from '../lib/urls';
 import { boxClosedRefusal, errorMessage } from '../utils/refusals';
 import i18n from '../i18n';
 import { setNotificationActiveBox } from '../services/notificationRouter';
+import { issueDepart, stopMySubscriptions } from '../services/membership';
 
 const BOX_SKIPPED_KEY = '@athlex:boxSkipped';
 const ACTIVE_BOX_KEY = '@athlex:activeBoxId';
@@ -57,7 +58,12 @@ interface AuthContextType {
   updateUser: (updates: Partial<User>) => void;
   boxSkipped: boolean;
   skipBox: () => Promise<void>;
-  leaveBox: () => Promise<{ error: string | null }>;
+  /**
+   * Quitte CETTE box (par défaut la box active). Un abonnement en ligne
+   * vivant est d'abord arrêté à la fin de la période payée (#673) : rien
+   * n'est alors effacé, et `notice` annonce la date de fin.
+   */
+  leaveBox: (boxId?: string) => Promise<{ error: string | null; notice?: string }>;
   joinBox: (inviteCode: string) => Promise<{ error: string | null }>;
   /** Box rejointe à l'instant par son code : l'écran « Bienvenue chez ta box » s'en sert, puis l'efface. */
   joinedBox: Box | null;
@@ -451,16 +457,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await AsyncStorage.setItem(BOX_SKIPPED_KEY, 'true');
   }
 
-  async function leaveBox(): Promise<{ error: string | null }> {
-    if (!user || !currentBox) return { error: i18n.t('errors.notInBox') };
+  async function leaveBox(boxId?: string): Promise<{ error: string | null; notice?: string }> {
+    // R6 (#673) : la box visée est celle passée par l'écran, jamais déduite de la box active.
+    const cible = boxId ? myBoxes.find(e => e.box.id === boxId)?.box : currentBox;
+    if (!user || !cible) return { error: i18n.t('errors.notInBox') };
+    // Abonnement en ligne vivant : arrêté à la fin de la période, et l'adhésion
+    // reste jusque-là (le webhook la passe inactive). Échec : rien n'est effacé.
+    const issue = issueDepart(await stopMySubscriptions({ reason: 'leave_box', box_id: cible.id }), cible.id, cible.name);
+    if (issue.kind === 'error') return { error: issue.message };
+    if (issue.kind === 'scheduled') return { error: null, notice: issue.message };
     const { error } = await supabase
       .from('box_members')
       .delete()
       .eq('member_id', user.id)
-      .eq('box_id', currentBox.id);
+      .eq('box_id', cible.id);
     if (error) return { error: await errorMessage(error) };
-    const remaining = myBoxes.filter(e => e.box.id !== currentBox.id);
+    const remaining = myBoxes.filter(e => e.box.id !== cible.id);
     setMyBoxes(remaining);
+    if (cible.id !== currentBox?.id) return { error: null }; // une autre box : la box active ne change pas
     if (remaining.length > 0) {
       setCurrentBox(remaining[0].box);
       setBoxRole(remaining[0].role);
@@ -551,6 +565,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   async function deleteAccount(): Promise<{ error: string | null }> {
     try {
+      // #673 : les abonnements en ligne sont d'abord arrêtés à la fin de la
+      // période payée. Seul un 200 laisse supprimer le compte.
+      const arret = await stopMySubscriptions({ reason: 'delete_account' });
+      if (!arret.ok) return { error: i18n.t('profile.alerts.stopSubscriptionFailed') };
       if (user) await removePushToken(user.id).catch(e => captureError(e, { action: 'removePushDelete' }));
       const { error } = await supabase.rpc('delete_user_account');
       if (error) return { error: await errorMessage(error) };

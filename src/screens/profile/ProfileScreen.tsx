@@ -481,10 +481,15 @@ export default function ProfileScreen() {
     Alert.alert(t('profile.account.leaveBoxTitle'), t('profile.alerts.leaveCurrentBoxMsg', { name: currentBox?.name ?? '' }), [
       { text: t('common.cancel'), style: 'cancel' },
       { text: t('profile.account.leave'), style: 'destructive', onPress: async () => {
-        const { error } = await leaveBox();
-        if (error) Alert.alert(t('common.error'), error);
+        afficherDepart(await leaveBox(currentBox?.id));
       }},
     ]);
+  }
+
+  /** Après « Quitter » : l'erreur, ou la fin programmée de l'abonnement en ligne (#673). */
+  function afficherDepart({ error, notice }: { error: string | null; notice?: string }) {
+    if (error) Alert.alert(t('common.error'), error);
+    else if (notice) Alert.alert(t('profile.alerts.leaveScheduledTitle'), notice);
   }
 
   async function uploadAvatarIfLocal(localUri: string): Promise<string | null> {
@@ -1062,9 +1067,8 @@ export default function ProfileScreen() {
                                 Alert.alert(t('profile.account.leaveBoxTitle'), t('profile.account.leaveBoxMsg', { name: entry.box.name }), [
                                   { text: t('common.cancel'), style: 'cancel' },
                                   { text: t('profile.account.leave'), style: 'destructive', onPress: async () => {
-                                    await switchBox(entry.box.id);
-                                    const { error } = await leaveBox();
-                                    if (error) Alert.alert(t('common.error'), error);
+                                    // R6 (#673) : CETTE box, sans changer de box active.
+                                    afficherDepart(await leaveBox(entry.box.id));
                                   }},
                                 ]);
                               }

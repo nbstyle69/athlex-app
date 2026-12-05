@@ -1237,7 +1237,11 @@
       "deleteLastTitle": "Final confirmation",
       "deleteLastMsg": "Are you really sure? There is no way to recover your account.",
       "deleteNo": "No, cancel",
-      "deleteYes": "Yes, delete"
+      "deleteYes": "Yes, delete",
+      "leaveScheduledTitle": "Departure recorded",
+      "leaveScheduledMsg": "Your membership at {{name}} will end on {{date}}. You keep access to your box until that date.",
+      "leaveScheduledMsgNoDate": "Your membership at {{name}} will end at the end of the paid period. You keep access to your box until then.",
+      "stopSubscriptionFailed": "We couldn't stop your membership right now. Please try again later or contact your box."
     },
     "athlexSub": {
       "title": "AthleX subscription",
