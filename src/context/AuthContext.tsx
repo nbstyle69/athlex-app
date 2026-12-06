@@ -14,7 +14,7 @@ import { isPurgedAtSignOut } from '../lib/storageKeys';
 import { runSignOutSequence } from '../lib/signOutSequence';
 import { ONBOARDING_KEY } from '../lib/onboardingStatus';
 import { EMAIL_CONFIRMED_URL, UPDATE_PASSWORD_URL } from '../lib/urls';
-import { boxClosedRefusal, errorMessage } from '../utils/refusals';
+import { boxClosedRefusal, boxFullRefusal, errorMessage } from '../utils/refusals';
 import i18n from '../i18n';
 import { setNotificationActiveBox } from '../services/notificationRouter';
 import { issueDepart, stopMySubscriptions } from '../services/membership';
@@ -426,7 +426,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       p_invite_code: inviteCode,
     });
     if (joinErr || !boxId) {
-      const refusal = boxClosedRefusal(joinErr?.message, 'join');
+      const refusal = boxClosedRefusal(joinErr?.message, 'join') ?? boxFullRefusal(joinErr?.message);
       if (refusal) return { error: refusal };
       if (!joinErr || joinErr.message === 'Code invalide ou box introuvable') {
         return { error: i18n.t('boxAccess.invalidCode') };
