@@ -411,7 +411,8 @@
         "reactivateActiveMembership": "This member still has an active membership and can't be reactivated yet.",
         "coOwnerReserved": "Only the box's main manager can appoint or remove a co-manager.",
         "notAllowed": "You don't have permission for this action: nothing was saved.",
-        "notSaved": "The change wasn't saved. Refresh the list and try again."
+        "notSaved": "The change wasn't saved. Refresh the list and try again.",
+        "athleteLimit": "Your gym has reached your plan's athlete limit. Upgrade your plan in the Manager to add more."
       }
     },
     "gamification": {
@@ -2063,6 +2064,7 @@
   },
   "boxAccess": {
     "joinRefused": "This box is no longer accepting new members.",
+    "full": "This gym isn't accepting new members right now.",
     "invalidCode": "Invalid code or box not found.",
     "offerRefused": "This box is no longer accepting new subscriptions or purchases.",
     "notFoundTitle": "Box not found",

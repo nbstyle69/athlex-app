@@ -177,7 +177,7 @@ export default function BOMembersScreen({ navigation }: any) {
             const { data, error } = await supabase.from('box_members')
               .update({ role: newRole }).eq('id', member.id).select('id');
             setSelectedMember(null);
-            const refusal = memberWriteRefusal({ data, error });
+            const refusal = memberWriteRefusal({ data, error }, { athleteSeat: newRole === plain });
             if (error) captureError(error, { screen: 'BOMembers', action: 'role' });
             if (refusal) Alert.alert(t('common.error'), refusal);
             load();
@@ -208,7 +208,7 @@ export default function BOMembersScreen({ navigation }: any) {
                 p_box_id: member.box_id, p_member_id: member.member_id,
               });
               if (error) captureError(error, { screen: 'BOMembers', action: 'reactivate' });
-              const refusal = memberWriteRefusal({ data, error });
+              const refusal = memberWriteRefusal({ data, error }, { athleteSeat: member.role === 'member' });
               if (refusal) Alert.alert(t('common.error'), refusal);
             } else {
               const { data, error } = await supabase.from('box_members')

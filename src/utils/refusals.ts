@@ -36,13 +36,21 @@ const MEMBER_REFUSALS: Record<string, string> = {
 type RefusalError = { code?: string; message?: string };
 
 /**
+ * `athleteSeat` : l'écriture fait prendre une place d'athlète (repasser un coach en
+ * athlète, réactiver un athlète). Un refus PLAN_LIMITE y est la limite d'athlètes du
+ * plan (trg_box_members_plan, 20270168) ; ailleurs (passer coach), texte générique.
+ */
+type PlanSeat = { athleteSeat?: boolean };
+
+/**
  * Refus d'une action sur un membre (rôle, bannir, réactiver), traduit. Un 42501 sans code connu
  * (RLS, droits) a son propre texte ; tout autre refus, le texte générique.
  */
-export function memberActionRefusal(error: string | RefusalError | null | undefined): string {
+export function memberActionRefusal(error: string | RefusalError | null | undefined, opts: PlanSeat = {}): string {
   const err: RefusalError = typeof error === 'string' ? { message: error } : error ?? {};
   const code = refusalCode(err.message);
-  const key = (code ? MEMBER_REFUSALS[code] : undefined)
+  const key = (opts.athleteSeat && code === 'PLAN_LIMITE' ? 'bo.members.refusal.athleteLimit' : undefined)
+    ?? (code ? MEMBER_REFUSALS[code] : undefined)
     ?? (err.code === '42501' ? 'bo.members.refusal.notAllowed' : 'auth.errors.generic');
   return i18n.t(key);
 }
@@ -51,8 +59,8 @@ export function memberActionRefusal(error: string | RefusalError | null | undefi
  * Résultat d'une écriture sur un membre : null si elle est enregistrée, sinon le message à afficher.
  * Aucune ligne rendue (RLS qui filtre sans erreur) ou `false` d'une RPC vaut échec.
  */
-export function memberWriteRefusal(result: { data: unknown; error: RefusalError | null }): string | null {
-  if (result.error) return memberActionRefusal(result.error);
+export function memberWriteRefusal(result: { data: unknown; error: RefusalError | null }, opts: PlanSeat = {}): string | null {
+  if (result.error) return memberActionRefusal(result.error, opts);
   const d = result.data;
   if (d == null || d === false || (Array.isArray(d) && d.length === 0)) return i18n.t('bo.members.refusal.notSaved');
   return null;
@@ -82,6 +90,15 @@ export function boxClosedRefusal(message: string | null | undefined, entry: 'joi
   const code = refusalCode(message);
   if (code !== 'BOX_ARCHIVEE' && code !== 'BOX_ARCHIVAGE_PROGRAMME') return null;
   return i18n.t(entry === 'join' ? 'boxAccess.joinRefused' : 'boxAccess.offerRefused');
+}
+
+/**
+ * Box pleine à l'adhésion par code : refus PLAN_LIMITE des déclencheurs du plan (20270168),
+ * reconnu par le code en tête du message (le SQLSTATE 23514 est partagé avec BANNED et
+ * d'autres refus). Le plan de la box n'est jamais montré à l'athlète. null sinon.
+ */
+export function boxFullRefusal(message: string | null | undefined): string | null {
+  return refusalCode(message) === 'PLAN_LIMITE' ? i18n.t('boxAccess.full') : null;
 }
 
 // Codes de la base → clé i18n, tous refus confondus (tables ci-dessus regroupées,

@@ -1,7 +1,7 @@
 import i18n from '../i18n';
 import fs from 'fs';
 import path from 'path';
-import { refusalCode, tournamentRefusal, boxClosedRefusal, memberActionRefusal, reservationRefusal, errorMessage } from '../utils/refusals';
+import { refusalCode, tournamentRefusal, boxClosedRefusal, boxFullRefusal, memberActionRefusal, memberWriteRefusal, reservationRefusal, errorMessage } from '../utils/refusals';
 
 // Messages tels que la base les renvoie (déclencheur d'inscription, 20270125 ;
 // refus d'entrée d'une box, 20270127).
@@ -126,7 +126,7 @@ describe('BOMembersScreen : les refus de bannir et de réactiver sont traduits',
   const src = fs.readFileSync(path.join(__dirname, '../screens/backoffice/BOMembersScreen.tsx'), 'utf8');
   const toggleBan = src.slice(src.indexOf('async function toggleBan'), src.indexOf('function formatDate'));
   it('les deux branches passent par memberWriteRefusal, jamais par le message brut', () => {
-    expect(toggleBan.match(/const refusal = memberWriteRefusal\(\{ data, error \}\);\s*if \(refusal\) Alert\.alert\(t\('common\.error'\), refusal\)/g)).toHaveLength(2);
+    expect(toggleBan.match(/const refusal = memberWriteRefusal\(\{ data, error \}(?:, \{ athleteSeat: [^}]+ \})?\);\s*if \(refusal\) Alert\.alert\(t\('common\.error'\), refusal\)/g)).toHaveLength(2);
     expect(toggleBan).not.toMatch(/Alert\.alert\([^)]*, error\.message\)/);
   });
 });
@@ -190,5 +190,52 @@ describe('ReservationScreen : le refus d’une réservation passe par reservatio
     expect(insert).toMatch(/const refusal = reservationRefusal\(error\);\s*if \(refusal && \['NO_ACTIVE_PLAN', 'NO_CREDITS_LEFT'\]\.includes\(refusal\.code\)\) dialog\.show\(refusal\.title, refusal\.body, noPlanButtons\(planActivationUrl\(planStatus, currentBox\.slug\)\), \{ icon: CreditCard \}\);\s*else if \(refusal\) dialog\.show\(refusal\.title, refusal\.body\);/);
     expect(src.match(/from\('class_reservations'\)\.insert\(/g)).toHaveLength(1);
     expect(src).toMatch(/\{ text: t\('reservation\.joinWaitlist'\), onPress: insertReservation \}/);
+  });
+});
+
+// Refus des déclencheurs du plan (#482 lot 6b, migration 20270168), tels que la base les renvoie.
+const PLAN_ATHLETE = 'PLAN_LIMITE: Plan Coach : ta box compte déjà 30 athlètes actifs, la limite de ton plan.';
+const PLAN_COACH = 'PLAN_LIMITE: Plan Coach+ : ta box compte déjà 3 coach(s), gérant compris, la limite de ton plan.';
+
+describe.each([
+  ['fr', {
+    full: "Cette box n'accepte plus de nouveaux membres pour le moment.",
+    limit: "Ta box a atteint la limite d'athlètes de ton plan. Passe à un plan supérieur depuis le Manager pour en ajouter.",
+    generic: 'Une erreur est survenue. Réessaie dans un instant.',
+    react: "Ce membre a encore un abonnement en cours : il ne peut pas être réactivé pour l'instant.",
+  }],
+  ['en', {
+    full: "This gym isn't accepting new members right now.",
+    limit: "Your gym has reached your plan's athlete limit. Upgrade your plan in the Manager to add more.",
+    generic: 'Something went wrong. Please try again shortly.',
+    react: "This member still has an active membership and can't be reactivated yet.",
+  }],
+] as const)('limite de plan (%s)', (lang, attendu) => {
+  beforeAll(async () => { await i18n.changeLanguage(lang); });
+  afterAll(async () => { await i18n.changeLanguage('fr'); });
+
+  it('adhésion par code : box pleine, le plan n’est jamais nommé', () => {
+    expect(boxFullRefusal(PLAN_ATHLETE)).toBe(attendu.full);
+    expect(boxFullRefusal(PLAN_ATHLETE)).not.toMatch(/plan|coach/i);
+  });
+  it('adhésion par code : un autre refus n’est pas pris pour une box pleine', () => {
+    expect(boxFullRefusal('BANNED: votre acces a cette box a ete revoque')).toBeNull();
+    expect(boxFullRefusal('BOX_ARCHIVEE: Cette box n\'accepte plus de nouveaux membres.')).toBeNull();
+    expect(boxFullRefusal('Code invalide ou box introuvable')).toBeNull();
+    // Reconnu par le code en tête, jamais par le texte : PLAN_LIMITE ailleurs dans le message ne compte pas.
+    expect(boxFullRefusal('ERREUR: PLAN_LIMITE: texte')).toBeNull();
+    expect(boxFullRefusal(undefined)).toBeNull();
+  });
+  it('gérant, place d’athlète : limite du plan', () => {
+    expect(memberActionRefusal({ code: '23514', message: PLAN_ATHLETE }, { athleteSeat: true })).toBe(attendu.limit);
+    expect(memberWriteRefusal({ data: null, error: { code: '23514', message: PLAN_ATHLETE } }, { athleteSeat: true })).toBe(attendu.limit);
+  });
+  it('gérant, passage coach refusé : texte générique, jamais la limite d’athlètes ni le texte de la base', () => {
+    expect(memberActionRefusal({ code: '23514', message: PLAN_COACH })).toBe(attendu.generic);
+    expect(memberWriteRefusal({ data: null, error: { code: '23514', message: PLAN_COACH } })).toBe(attendu.generic);
+  });
+  it('gérant, place d’athlète : les autres refus gardent leur texte', () => {
+    expect(memberActionRefusal(REACT, { athleteSeat: true })).toBe(attendu.react);
+    expect(memberActionRefusal({ code: '23514', message: 'BANNED: x' }, { athleteSeat: true })).toBe(attendu.generic);
   });
 });

@@ -411,7 +411,8 @@
         "reactivateActiveMembership": "Ce membre a encore un abonnement en cours : il ne peut pas être réactivé pour l'instant.",
         "coOwnerReserved": "Seul le gérant principal de la box peut nommer ou retirer un co-gérant.",
         "notAllowed": "Tu n'as pas les droits pour cette action : rien n'a été enregistré.",
-        "notSaved": "La modification n'a pas été enregistrée. Actualise la liste et réessaie."
+        "notSaved": "La modification n'a pas été enregistrée. Actualise la liste et réessaie.",
+        "athleteLimit": "Ta box a atteint la limite d'athlètes de ton plan. Passe à un plan supérieur depuis le Manager pour en ajouter."
       }
     },
     "gamification": {
@@ -2063,6 +2064,7 @@
   },
   "boxAccess": {
     "joinRefused": "Cette box n'accepte plus de nouveaux membres.",
+    "full": "Cette box n'accepte plus de nouveaux membres pour le moment.",
     "invalidCode": "Code invalide ou box introuvable.",
     "offerRefused": "Cette box n'accepte plus de nouvel abonnement ni d'achat.",
     "notFoundTitle": "Box introuvable",
