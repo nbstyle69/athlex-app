@@ -1,5 +1,6 @@
 import ExpoModulesCore
 import AVFoundation
+import CoreImage
 import UIKit
 
 // MARK: - Shared engine (singleton that owns the capture session)
@@ -36,10 +37,37 @@ final class RecorderEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
   private var rotationCoordinator: NSObject?
   private var rotationObservation: NSKeyValueObservation?
 
-  /// Diagnostic: logs device name + preview/capture angles at session start
-  /// (`[RealtimeRecorder][orientation]` in Console). Off in production; flip to
-  /// `true` to compare two phones.
-  static let orientationDebugLog = false
+  /// Diagnostic journal (`[RealtimeRecorder][orientation]`, NSLog so it reaches
+  /// the device log / Console.app): device type, active format, supported
+  /// dynamic aspect ratios, requested / applied angles, first buffer and encoder
+  /// dimensions. Off by default; switched on per recording by the JS option
+  /// `orientationDebug` (startRecording), so an OTA can turn it on without a
+  /// native build (#691).
+  static var orientationDebugLog = false
+
+  static func debugLog(_ message: @autoclosure () -> String) {
+    guard orientationDebugLog else { return }
+    NSLog("[RealtimeRecorder][orientation] %@", message())
+  }
+
+  /// Wanted file orientation (#691): phone held in portrait → 1080×1920, in
+  /// landscape → 1920×1080, front and back camera, every iPhone. Taken from the
+  /// device orientation (valid interface orientations only, kept up to date by
+  /// `handleDeviceOrientationChange`); the screen unlocks rotation before
+  /// recording, so it is also the interface orientation.
+  private var targetLandscape: Bool { currentDeviceOrientation.isLandscape }
+  /// Orientation frozen at "Démarrer" for the recording in progress.
+  private var recordingLandscape = false
+  /// iOS 26+: format with 9:16 / 16:9 dynamic aspect ratios chosen for this
+  /// session (front Center Stage camera, iPhone 17 and later); nil otherwise.
+  private var dynamicAspectFormat: AVCaptureDevice.Format?
+  /// Encoder geometry of the recording in progress, set on its first video
+  /// buffer; any buffer of another size is reframed (centered crop) before the
+  /// overlays — checked per frame, the dynamic ratio applies asynchronously.
+  private var encoderWidth = 0
+  private var encoderHeight = 0
+  private var writerWantsAudio = false
+  private lazy var ciContext = CIContext(options: [.cacheIntermediates: false])
 
   // Video options (R6c). Defaults = former fixed behaviour: 30 fps, mic on.
   // Capture and file are fixed at 1080p (the 2K / 4K choice and its dry run were
@@ -102,6 +130,7 @@ final class RecorderEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
       // capture connection while the asset writer is consuming frames.
       if self.isRecording { return }
       self.currentDeviceOrientation = orientation
+      if #available(iOS 26.0, *) { self.applyDynamicAspectRatio(logReason: "rotation") }
       if #available(iOS 17.0, *) { return } // RotationCoordinator KVO drives iOS 17+
       self.applyLegacyOrientation()
     }
@@ -160,7 +189,7 @@ final class RecorderEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
     refreshOutputGeometry(appliedAngle: appliedAngle)
     if RecorderEngine.orientationDebugLog {
       let name = currentDevice?.localizedName ?? "?"
-      print("[RealtimeRecorder][orientation] \(logReason) device=\(name) facing=\(currentFacing == .front ? "front" : "back") previewAngle=\(previewAngle) captureAngle=\(captureAngle) appliedAngle=\(appliedAngle) isLandscape=\(isLandscape)")
+      RecorderEngine.debugLog("\(logReason) device=\(name) facing=\(currentFacing == .front ? "front" : "back") previewAngle=\(previewAngle) captureAngle=\(captureAngle) appliedAngle=\(appliedAngle) isLandscape=\(isLandscape)")
     }
   }
 
@@ -175,7 +204,7 @@ final class RecorderEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
     let outH = quarterTurn ? Int(dims.width)  : Int(dims.height)
     isLandscape = outW > outH
     if RecorderEngine.orientationDebugLog {
-      print("[RealtimeRecorder][orientation] native=\(dims.width)x\(dims.height) applied=\(appliedAngle) → output=\(outW)x\(outH)")
+      RecorderEngine.debugLog("native=\(dims.width)x\(dims.height) applied=\(appliedAngle) → output=\(outW)x\(outH)")
     }
   }
 
@@ -268,9 +297,18 @@ final class RecorderEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
       print("[RealtimeRecorder] Audio session config error: \(error)")
     }
 
-    guard let camera = findCamera(position: currentFacing) else {
+    guard let defaultCamera = findCamera(position: currentFacing) else {
       return sessionError("No camera for facing \(currentFacing == .front ? "front" : "back")")
     }
+    // iOS 26+, front camera: a format offering 9:16 and 16:9 dynamic aspect ratios
+    // (square sensor of the Center Stage front camera) is used when present, so the
+    // buffers already have the wanted orientation. Earlier models have none: unchanged.
+    var dynamicChoice: (device: AVCaptureDevice, format: AVCaptureDevice.Format)?
+    if #available(iOS 26.0, *), currentFacing == .front {
+      dynamicChoice = dynamicAspectFrontCamera()
+    }
+    let camera = dynamicChoice?.device ?? defaultCamera
+    let dynamicFormat = dynamicChoice?.format
 
     let session = AVCaptureSession()
     // Keep our own audio session (with .mixWithOthers) — otherwise AVCaptureSession
@@ -282,7 +320,7 @@ final class RecorderEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
     var configError: Error?
     if let raised = RTRCatchException({
       session.beginConfiguration()
-      session.sessionPreset = .hd1920x1080
+      session.sessionPreset = dynamicFormat != nil ? .inputPriority : .hd1920x1080
 
       guard let videoInput = try? AVCaptureDeviceInput(device: camera), session.canAddInput(videoInput) else {
         session.commitConfiguration()
@@ -290,6 +328,10 @@ final class RecorderEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
         return
       }
       session.addInput(videoInput)
+      if let format = dynamicFormat, (try? camera.lockForConfiguration()) != nil {
+        camera.activeFormat = format
+        camera.unlockForConfiguration()
+      }
 
       if withMic,
          let mic = AVCaptureDevice.default(for: .audio),
@@ -319,8 +361,9 @@ final class RecorderEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
 
       session.commitConfiguration()
 
-      // 25 fps: fixed frame duration when the active format allows it (30 = format default, untouched).
-      if self.fps != 30,
+      // 25 fps: fixed frame duration when the active format allows it (30 = format default,
+      // untouched). A format chosen by hand (dynamic ratios) gets the requested fps too.
+      if self.fps != 30 || dynamicFormat != nil,
          camera.activeFormat.videoSupportedFrameRateRanges.contains(where: { $0.minFrameRate <= Double(self.fps) && Double(self.fps) <= $0.maxFrameRate }),
          (try? camera.lockForConfiguration()) != nil {
         camera.activeVideoMinFrameDuration = CMTime(value: 1, timescale: self.fps)
@@ -333,6 +376,7 @@ final class RecorderEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
     if let configError = configError { return configError }
 
     currentDevice = camera
+    dynamicAspectFormat = dynamicFormat
     captureSession = session
     videoOutput = vOutput
     audioOutput = aOutput
@@ -368,6 +412,8 @@ final class RecorderEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
     } else {
       applyLegacyOrientation()
     }
+    if #available(iOS 26.0, *) { applyDynamicAspectRatio(logReason: "session start") }
+    logSessionFormat(camera)
 
     if let raised = RTRCatchException({ session.startRunning() }) {
       captureSession = nil; videoOutput = nil; audioOutput = nil
@@ -447,10 +493,47 @@ final class RecorderEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
 
     let writer = try AVAssetWriter(url: url, fileType: .mp4)
 
-    // `isLandscape` was computed for the session that is running now
-    // (`buildAndStartSession`), never carried over from a previous one.
-    let vidW = isLandscape ? 1920 : 1080
-    let vidH = isLandscape ? 1080 : 1920
+    // Orientation frozen now; the encoder inputs are created on the first video
+    // buffer (`configureWriterInputs`), from its real dimensions (#691).
+    recordingLandscape = targetLandscape
+    // Audio track: mic (+ beeps), beeps alone (synthetic), or none when both are off.
+    micActive = micEnabled && audioOutput != nil
+    writerWantsAudio = micActive || (beepsEnabled && !beepPcm.isEmpty)
+    beepLock.lock(); scheduledBeeps.removeAll(); beepLock.unlock()
+    beepPcmByRate.removeAll()
+    synthStartTime = .invalid
+    synthSamples = 0
+
+    self.assetWriter = writer
+    self.videoWriterInput = nil
+    self.audioWriterInput = nil
+    self.pixelBufferAdaptor = nil
+    self.encoderWidth = 0
+    self.encoderHeight = 0
+    self.writtenFrames = 0
+    self.firstFrameTime = .invalid
+    self.lastFrameTime = .invalid
+    self.isRecording = true
+
+    // Prevent screen from auto-locking during recording
+    DispatchQueue.main.async {
+      UIApplication.shared.isIdleTimerDisabled = true
+    }
+
+    print("[RealtimeRecorder] Recording started → \(url.lastPathComponent)")
+  }
+
+  /// First video buffer of the recording (captureQueue): the encoder takes the
+  /// wanted orientation at 1080p (1080×1920 / 1920×1080); a buffer of another
+  /// size or orientation (no dynamic aspect ratio, unexpected format) is
+  /// reframed by a centered crop before the overlays, never stretched.
+  private func configureWriterInputs(_ writer: AVAssetWriter, firstBuffer: CVPixelBuffer) {
+    let vidW = recordingLandscape ? 1920 : 1080
+    let vidH = recordingLandscape ? 1080 : 1920
+    let bufW = CVPixelBufferGetWidth(firstBuffer)
+    let bufH = CVPixelBufferGetHeight(firstBuffer)
+    encoderWidth = vidW
+    encoderHeight = vidH
 
     let videoSettings: [String: Any] = [
       AVVideoCodecKey: AVVideoCodecType.h264,
@@ -484,31 +567,44 @@ final class RecorderEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
     aInput.expectsMediaDataInRealTime = true
 
     if writer.canAdd(vInput) { writer.add(vInput) }
-    // Audio track: mic (+ beeps), beeps alone (synthetic), or none when both are off.
-    micActive = micEnabled && audioOutput != nil
-    let withBeeps = beepsEnabled && !beepPcm.isEmpty
-    let withAudio = (micActive || withBeeps) && writer.canAdd(aInput)
+    let withAudio = writerWantsAudio && writer.canAdd(aInput)
     if withAudio { writer.add(aInput) }
-    beepLock.lock(); scheduledBeeps.removeAll(); beepLock.unlock()
-    beepPcmByRate.removeAll()
-    synthStartTime = .invalid
-    synthSamples = 0
 
-    self.assetWriter = writer
     self.videoWriterInput = vInput
     self.audioWriterInput = withAudio ? aInput : nil
     self.pixelBufferAdaptor = adaptor
-    self.writtenFrames = 0
-    self.firstFrameTime = .invalid
-    self.lastFrameTime = .invalid
-    self.isRecording = true
+    RecorderEngine.debugLog("first buffer=\(bufW)x\(bufH) encoder=\(vidW)x\(vidH) wanted=\(recordingLandscape ? "landscape" : "portrait") reframe=\(bufW != vidW || bufH != vidH)")
+  }
 
-    // Prevent screen from auto-locking during recording
-    DispatchQueue.main.async {
-      UIApplication.shared.isIdleTimerDisabled = true
+  /// Centered crop of `source` at the aspect of `target` (pure). Width and height
+  /// then scale by the same factor: the image is never stretched.
+  static func centeredCrop(source: CGSize, target: CGSize) -> CGRect {
+    let ratio = target.width / target.height
+    if source.width / source.height > ratio {
+      let w = (source.height * ratio).rounded(.down)
+      return CGRect(x: ((source.width - w) / 2).rounded(.down), y: 0, width: w, height: source.height)
     }
+    let h = (source.width / ratio).rounded(.down)
+    return CGRect(x: 0, y: ((source.height - h) / 2).rounded(.down), width: source.width, height: h)
+  }
 
-    print("[RealtimeRecorder] Recording started → \(url.lastPathComponent)")
+  /// Camera buffer → encoder-sized buffer from the writer pool: centered crop at
+  /// the encoder aspect, one uniform scale. Mirroring already applied by the
+  /// connection is kept. captureQueue.
+  private func reframe(_ src: CVPixelBuffer) -> CVPixelBuffer? {
+    guard let pool = pixelBufferAdaptor?.pixelBufferPool else { return nil }
+    var dst: CVPixelBuffer?
+    guard CVPixelBufferPoolCreatePixelBuffer(kCFAllocatorDefault, pool, &dst) == kCVReturnSuccess, let out = dst else { return nil }
+    let source = CGSize(width: CVPixelBufferGetWidth(src), height: CVPixelBufferGetHeight(src))
+    let target = CGSize(width: CVPixelBufferGetWidth(out), height: CVPixelBufferGetHeight(out))
+    let crop = RecorderEngine.centeredCrop(source: source, target: target)
+    let scale = target.width / crop.width
+    let image = CIImage(cvPixelBuffer: src)
+      .cropped(to: crop)
+      .transformed(by: CGAffineTransform(translationX: -crop.minX, y: -crop.minY))
+      .transformed(by: CGAffineTransform(scaleX: scale, y: scale))
+    ciContext.render(image, to: out)
+    return out
   }
 
   func stopRecording(completion: @escaping (Result<String, Error>) -> Void) {
@@ -558,6 +654,10 @@ final class RecorderEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
     let timestamp = CMSampleBufferGetPresentationTimeStamp(sampleBuffer)
 
     if !isSessionStarted {
+      // The writer starts on the first *video* buffer: its geometry comes from it.
+      guard output == videoOutput, writer.status == .unknown,
+            let first = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
+      configureWriterInputs(writer, firstBuffer: first)
       if writer.status == .unknown {
         writer.startWriting()
         writer.startSession(atSourceTime: timestamp)
@@ -571,7 +671,11 @@ final class RecorderEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
 
     if output == videoOutput {
       guard let videoInput = videoWriterInput, videoInput.isReadyForMoreMediaData else { return }
-      guard let imageBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
+      guard let cameraBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
+      // Reframed copy only when the camera buffer is not the encoder geometry
+      // (same buffer, untouched path, whenever it is: every earlier iPhone).
+      let sameGeometry = CVPixelBufferGetWidth(cameraBuffer) == encoderWidth && CVPixelBufferGetHeight(cameraBuffer) == encoderHeight
+      guard let imageBuffer = sameGeometry ? cameraBuffer : reframe(cameraBuffer) else { return }
 
       stateLock.lock()
       let currentState = overlayState
@@ -752,6 +856,67 @@ final class RecorderEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
     return sampleBuffer
   }
 
+  // MARK: Dynamic aspect ratio (iOS 26+, #691)
+
+  /// Front camera with a format offering both 9:16 and 16:9 dynamic aspect ratios
+  /// (Center Stage front camera: iPhone 17, iPhone Air, iPhone 17 Pro and later),
+  /// 8-bit 4:2:0, supporting the requested fps, closest to 1080p. nil on earlier
+  /// models (no such format): the former camera and preset are kept.
+  @available(iOS 26.0, *)
+  private func dynamicAspectFrontCamera() -> (device: AVCaptureDevice, format: AVCaptureDevice.Format)? {
+    let discovery = AVCaptureDevice.DiscoverySession(
+      deviceTypes: [.builtInUltraWideCamera, .builtInWideAngleCamera], mediaType: .video, position: .front)
+    let wanted = Double(fps)
+    for device in discovery.devices {
+      let candidates = device.formats.filter { format in
+        let ratios = format.supportedDynamicAspectRatios
+        let sub = CMFormatDescriptionGetMediaSubType(format.formatDescription)
+        return ratios.contains(.ratio9x16) && ratios.contains(.ratio16x9)
+          && (sub == kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange || sub == kCVPixelFormatType_420YpCbCr8BiPlanarFullRange)
+          && format.videoSupportedFrameRateRanges.contains(where: { $0.minFrameRate <= wanted && wanted <= $0.maxFrameRate })
+      }
+      if let best = candidates.min(by: { RecorderEngine.distanceTo1080p($0) < RecorderEngine.distanceTo1080p($1) }) {
+        return (device, best)
+      }
+    }
+    return nil
+  }
+
+  private static func distanceTo1080p(_ format: AVCaptureDevice.Format) -> Int {
+    let d = CMVideoFormatDescriptionGetDimensions(format.formatDescription)
+    return abs(Int(max(d.width, d.height)) - 1920) + abs(Int(min(d.width, d.height)) - 1080)
+  }
+
+  /// Dynamic aspect ratio following the wanted orientation (9:16 in portrait,
+  /// 16:9 in landscape), only on a session built with such a format, never
+  /// while recording. A ratio the format refuses is skipped; an Objective-C
+  /// exception becomes a log line. captureQueue.
+  @available(iOS 26.0, *)
+  private func applyDynamicAspectRatio(logReason: String) {
+    guard !isRecording, dynamicAspectFormat != nil, let device = currentDevice else { return }
+    let ratio: AVCaptureDevice.AspectRatio = targetLandscape ? .ratio16x9 : .ratio9x16
+    guard device.activeFormat.supportedDynamicAspectRatios.contains(ratio), device.dynamicAspectRatio != ratio else { return }
+    if let raised = RTRCatchException({
+      guard (try? device.lockForConfiguration()) != nil else { return }
+      device.setDynamicAspectRatio(ratio, completionHandler: nil)
+      device.unlockForConfiguration()
+    }) {
+      print("[RealtimeRecorder] setDynamicAspectRatio raised \(raised.name.rawValue): \(raised.reason ?? "")")
+    }
+    RecorderEngine.debugLog("\(logReason) dynamicAspectRatio=\(ratio.rawValue) wanted=\(targetLandscape ? "landscape" : "portrait")")
+  }
+
+  /// Journal: device type, active format, dynamic aspect ratios. captureQueue.
+  private func logSessionFormat(_ camera: AVCaptureDevice) {
+    guard RecorderEngine.orientationDebugLog else { return }
+    let dims = CMVideoFormatDescriptionGetDimensions(camera.activeFormat.formatDescription)
+    var ratios = "n/a (iOS < 26)"
+    if #available(iOS 26.0, *) {
+      ratios = "supported=[\(camera.activeFormat.supportedDynamicAspectRatios.map { $0.rawValue }.joined(separator: ","))] current=\(camera.dynamicAspectRatio?.rawValue ?? "nil")"
+    }
+    RecorderEngine.debugLog("type=\(camera.deviceType.rawValue) facing=\(currentFacing == .front ? "front" : "back") format=\(dims.width)x\(dims.height) dynamicFormat=\(dynamicAspectFormat != nil) ratios \(ratios) wanted=\(targetLandscape ? "landscape" : "portrait")")
+  }
+
   // MARK: Helpers
 
   private func findCamera(position: AVCaptureDevice.Position) -> AVCaptureDevice? {
@@ -879,6 +1044,7 @@ public class RealtimeRecorderModule: Module {
   private func applyVideoOptions(_ options: [String: Any]) {
     engine.fps = (options["fps"] as? Int) == 25 ? 25 : 30
     engine.micEnabled = options["mic"] as? Bool ?? true
+    RecorderEngine.orientationDebugLog = options["orientationDebug"] as? Bool ?? false
   }
 
   /// beeps / beepFiles from JS; missing = no beep in the video (former behaviour).

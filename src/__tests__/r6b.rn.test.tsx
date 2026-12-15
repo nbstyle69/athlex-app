@@ -415,7 +415,8 @@ describe('R6b : chrono et natif intacts', () => {
     // R6c : décompte incrusté (Oswald Medium, libellés, halo, bande GO), vérifié dans r6c.rn.test.tsx.
     // R6c (A) : fps et micro dans le module (r6cOptionsVideo.rn.test.tsx) ; qualité retirée, 1080p fixe, démarrage sérialisé et exception rattrapée (recorderRotationCoordinator.test.ts).
     // #691 PR B : relâche de la caméra et du micro iOS à la sortie de fenêtre, micro ouvert seulement pour l'enregistrement (recorderReleaseIos.test.ts).
-    expect(crypto.createHash('sha256').update(all).digest('hex')).toBe('9417f0823f5bec36862bfe574ec410bdc2cec21d19827e9c2ae21bd0f9f7c2e1'); // #547 PR 3 : décompte incrusté fixe, apparence de #549 (CountdownLayoutTest.kt, CountdownRenderTest.kt, decompteVideoParite.test.ts, decompteVideoCentre.test.ts) ; R6c (B) : mélange des bips (BeepMixerTest.kt) ; décompte incrusté centré (CountdownLayoutTest.kt) ; bips sans doublon : calage de latence retiré
+    // #691 PR C : orientation du fichier (géométrie tirée de la première image, recadrage centré, ratio dynamique iOS 26, journal activable, option `orientationDebug` côté TS) (recorderOrientationIos.test.ts).
+    expect(crypto.createHash('sha256').update(all).digest('hex')).toBe('2c442958caf7a6e8132444f22ba6e9e2466d3173281d2f58a38077690ea12991'); // #547 PR 3 : décompte incrusté fixe, apparence de #549 (CountdownLayoutTest.kt, CountdownRenderTest.kt, decompteVideoParite.test.ts, decompteVideoCentre.test.ts) ; R6c (B) : mélange des bips (BeepMixerTest.kt) ; décompte incrusté centré (CountdownLayoutTest.kt) ; bips sans doublon : calage de latence retiré
     const timer = read('screens/timer/TimerRunScreen.tsx');
     expect(sha(region(timer, 'const isRecording = withCamera && isRecordingActive;', '    stopVideoAndFinish;\n')))
       .toBe('f19d3562e9cb2dcab395d0bf0f8f99c86ec2e54b0339e1110915ac789d175fab'); // i18n 1a : libellés du bouton caméra par t()
