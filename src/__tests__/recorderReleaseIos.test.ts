@@ -33,7 +33,8 @@ describe('RealtimeRecorderModule.swift — relâche de la caméra et du micro (#
     const running = release.indexOf('session.stopRunning()');
     expect(stop).toBeGreaterThan(0);
     expect(running).toBeGreaterThan(stop);
-    expect(release).toMatch(/if self\.isRecording \{\s*self\.stopRecording/);
+    // #695 : l'arrêt fait par la relâche est marqué (stoppedByRelease) pour que l'arrêt JS qui suit ne soit pas une erreur.
+    expect(release).toMatch(/if self\.isRecording \{\s*self\.stoppedByRelease = true\s*self\.stopRecording/);
     expect(release).toMatch(/RTRCatchException\(\{[\s\S]*?session\.stopRunning\(\)[\s\S]*?removeInput[\s\S]*?removeOutput[\s\S]*?\}\)/);
   });
 

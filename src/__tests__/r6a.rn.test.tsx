@@ -325,8 +325,9 @@ describe('R6a : module natif et incrustation dans la vidéo inchangés', () => {
     // #691 PR B : relâche de la caméra et du micro iOS à la sortie de fenêtre, micro ouvert seulement pour l'enregistrement (recorderReleaseIos.test.ts).
     // #691 PR C : orientation du fichier (géométrie tirée de la première image, recadrage centré, ratio dynamique iOS 26, journal activable, option `orientationDebug` côté TS) (recorderOrientationIos.test.ts).
     // #691 PR C, revue : format dynamique = le plus petit de côté >= 1920 sinon le plus grand (dynamicFormatIndex), Center Stage coupé à la construction de session (recorderOrientationIos.test.ts).
+    // #695 : micro rendu après la finalisation du fichier (reconstruction sans micro), arrêt JS après la relâche sans erreur (recorderMicApresArretIos.test.ts).
     expect(crypto.createHash('sha256').update(all).digest('hex'))
-      .toBe('5429a73262325ac893c0a596905d922d83c0bd28bf0dd9141477d7494c5de3bb'); // #547 PR 3 : décompte incrusté fixe, apparence de #549 (CountdownLayoutTest.kt, CountdownRenderTest.kt, decompteVideoParite.test.ts, decompteVideoCentre.test.ts) ; R6c (B) : mélange des bips (BeepMixerTest.kt) ; décompte incrusté centré (CountdownLayoutTest.kt, decompteVideoCentre.test.ts) ; bips sans doublon : calage de latence retiré (r6cBips.rn.test.tsx)
+      .toBe('c4a53898a5040feed9033610589daf7c993bf48e63965330f85461b19418a8a2'); // #547 PR 3 : décompte incrusté fixe, apparence de #549 (CountdownLayoutTest.kt, CountdownRenderTest.kt, decompteVideoParite.test.ts, decompteVideoCentre.test.ts) ; R6c (B) : mélange des bips (BeepMixerTest.kt) ; décompte incrusté centré (CountdownLayoutTest.kt, decompteVideoCentre.test.ts) ; bips sans doublon : calage de latence retiré (r6cBips.rn.test.tsx)
   });
 
   it('l’état d’incrustation suit toujours l’enregistrement', async () => {

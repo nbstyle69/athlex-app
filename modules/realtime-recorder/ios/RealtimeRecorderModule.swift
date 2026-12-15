@@ -21,6 +21,9 @@ final class RecorderEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
   private var pixelBufferAdaptor: AVAssetWriterInputPixelBufferAdaptor?
 
   private var isRecording = false
+  /// The recording in progress was stopped by `releaseSession` (screen closed
+  /// while recording): the JS stop that follows is the same stop, not an error (#695).
+  private var stoppedByRelease = false
   private var isSessionStarted = false
   private var outputURL: URL?
   var currentFacing: AVCaptureDevice.Position = .back
@@ -442,6 +445,7 @@ final class RecorderEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
       // A recording still running (screen closed without "Arrêter") is finished
       // properly first: the writer drains on writerQueue, independent of the session.
       if self.isRecording {
+        self.stoppedByRelease = true
         self.stopRecording { result in
           if case .failure(let error) = result {
             print("[RealtimeRecorder] stop on release failed: \(error.localizedDescription)")
@@ -489,6 +493,7 @@ final class RecorderEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
     // moment recording starts, so we intentionally do NOT touch the session again.
 
     try? FileManager.default.removeItem(at: url)
+    self.stoppedByRelease = false
     self.outputURL = url
     self.isSessionStarted = false
 
@@ -610,6 +615,14 @@ final class RecorderEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
 
   func stopRecording(completion: @escaping (Result<String, Error>) -> Void) {
     guard isRecording else {
+      // Screen closed while recording: the release already stopped this recording
+      // and finalizes the file; the JS stop that follows (`handleClose`) is the same
+      // stop — one stop only, no error, no Sentry event (#695). Any other stop
+      // without a recording is still a failure.
+      if stoppedByRelease, let path = outputURL?.absoluteString {
+        completion(.success(path))
+        return
+      }
       completion(.failure(NSError(domain: "RealtimeRecorder", code: 1, userInfo: [NSLocalizedDescriptionKey: "Not recording"])))
       return
     }
@@ -643,6 +656,25 @@ final class RecorderEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
         self.videoWriterInput = nil
         self.audioWriterInput = nil
         self.pixelBufferAdaptor = nil
+        // File finalized: the mic can go (#695).
+        self.dropMicAfterRecording()
+      }
+    }
+  }
+
+  /// After a recording, once its file is finalized (called from `finishWriting`'s
+  /// completion): if the running session still has the mic input, it is rebuilt
+  /// without it — the preview stays, the orange indicator goes off (#695). Nothing
+  /// is rebuilt for a session without mic. Check and rebuild are one block on
+  /// captureQueue (no `setupSession()` hop in between): a release queued before
+  /// it (session already nil) or a new recording started meanwhile (`isRecording`)
+  /// is never undone.
+  private func dropMicAfterRecording() {
+    captureQueue.async { [weak self] in
+      guard let self = self, !self.isRecording, let session = self.captureSession,
+            session.inputs.contains(where: { ($0 as? AVCaptureDeviceInput)?.device.hasMediaType(.audio) == true }) else { return }
+      if let error = self.buildAndStartSession(withMic: false) {
+        print("[RealtimeRecorder] Rebuild without mic failed: \(error.localizedDescription)")
       }
     }
   }

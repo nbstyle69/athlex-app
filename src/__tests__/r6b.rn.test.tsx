@@ -406,7 +406,8 @@ describe('R6b : chrono et natif intacts', () => {
       .replace('countdownVal, countdown, currentBox', 'countdownVal, currentBox');
     // #588 : permission galerie en écriture seule sur Android.
     // #691 : avancement d'une seconde extrait dans lib/timerEngine.ts, appliqué seconde par seconde au retour d'arrière-plan (rattrapage sans bip, fin au temps théorique), décompte à l'horloge, écouteur AppState ; même suite d'états et de bips au premier plan (timerEngine.test.ts, timerRattrapage.rn.test.tsx).
-    expect(sha(sans547)).toBe('2f9242e546f008136ff13263b79719b4c27885cae5dc495ef375b49283b775b8');
+    // #695 : avec caméra, l'aperçu pose allowsRecordingIOS: false (lecture seule mélangée, comme le natif) ; seul handleStartRecording passe à allowsRecordingIOS: mic (r6cOptionsVideo.rn.test.tsx).
+    expect(sha(sans547)).toBe('e4d70c2933579c05fa39277aa3ede9f0827a04f7f0488256a48d46992720189d');
   });
   it('module realtime-recorder et incrustations identiques à master', () => {
     const root = path.join(SRC, '..');
@@ -417,7 +418,8 @@ describe('R6b : chrono et natif intacts', () => {
     // #691 PR B : relâche de la caméra et du micro iOS à la sortie de fenêtre, micro ouvert seulement pour l'enregistrement (recorderReleaseIos.test.ts).
     // #691 PR C : orientation du fichier (géométrie tirée de la première image, recadrage centré, ratio dynamique iOS 26, journal activable, option `orientationDebug` côté TS) (recorderOrientationIos.test.ts).
     // #691 PR C, revue : format dynamique = le plus petit de côté >= 1920 sinon le plus grand (dynamicFormatIndex), Center Stage coupé à la construction de session (recorderOrientationIos.test.ts).
-    expect(crypto.createHash('sha256').update(all).digest('hex')).toBe('5429a73262325ac893c0a596905d922d83c0bd28bf0dd9141477d7494c5de3bb'); // #547 PR 3 : décompte incrusté fixe, apparence de #549 (CountdownLayoutTest.kt, CountdownRenderTest.kt, decompteVideoParite.test.ts, decompteVideoCentre.test.ts) ; R6c (B) : mélange des bips (BeepMixerTest.kt) ; décompte incrusté centré (CountdownLayoutTest.kt) ; bips sans doublon : calage de latence retiré
+    // #695 : micro rendu après la finalisation du fichier (reconstruction sans micro), arrêt JS après la relâche sans erreur (recorderMicApresArretIos.test.ts).
+    expect(crypto.createHash('sha256').update(all).digest('hex')).toBe('c4a53898a5040feed9033610589daf7c993bf48e63965330f85461b19418a8a2'); // #547 PR 3 : décompte incrusté fixe, apparence de #549 (CountdownLayoutTest.kt, CountdownRenderTest.kt, decompteVideoParite.test.ts, decompteVideoCentre.test.ts) ; R6c (B) : mélange des bips (BeepMixerTest.kt) ; décompte incrusté centré (CountdownLayoutTest.kt) ; bips sans doublon : calage de latence retiré
     const timer = read('screens/timer/TimerRunScreen.tsx');
     expect(sha(region(timer, 'const isRecording = withCamera && isRecordingActive;', '    stopVideoAndFinish;\n')))
       .toBe('f19d3562e9cb2dcab395d0bf0f8f99c86ec2e54b0339e1110915ac789d175fab'); // i18n 1a : libellés du bouton caméra par t()

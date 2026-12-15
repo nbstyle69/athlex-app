@@ -269,6 +269,7 @@ describe('R6c : logique du chrono', () => {
     // i18n 1a : textes affichés passés par t() dans la logique du chrono (libellés, alertes, date incrustée) ; logique inchangée.
     // #588 : permission galerie en écriture seule sur Android.
     // #691 : avancement d'une seconde extrait dans lib/timerEngine.ts, appliqué seconde par seconde au retour d'arrière-plan (rattrapage sans bip, fin au temps théorique), décompte à l'horloge, écouteur AppState ; même suite d'états et de bips au premier plan (timerEngine.test.ts, timerRattrapage.rn.test.tsx).
-    expect(sha).toBe('95c18b9f1596eddc53a9be5eabb4376fa8cb33cfbf2fd06302f80e767c4ff86b');
+    // #695 : avec caméra, l'aperçu pose allowsRecordingIOS: false (lecture seule mélangée, comme le natif) ; seul handleStartRecording passe à allowsRecordingIOS: mic (r6cOptionsVideo.rn.test.tsx).
+    expect(sha).toBe('abe610ddbfbea8e4ea507457212f0d5f335305496e919a4314a4ff8f61914087');
   });
 });
