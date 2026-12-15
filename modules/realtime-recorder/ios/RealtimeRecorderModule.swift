@@ -207,10 +207,15 @@ final class RecorderEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
   /// `beginConfiguration` and `commitConfiguration` on the main thread), and
   /// Swift cannot catch them, so every session call goes through
   /// `RTRCatchException` and a raised exception becomes an error for JS.
-  func setupSession(completion: ((Error?) -> Void)? = nil) {
+  ///
+  /// The mic (input, output and `.playAndRecord` route) is only opened for a
+  /// recording (`forRecording`, from `startRecording`) and only if `micEnabled`:
+  /// the preview never opens it, so no orange indicator before "Démarrer" nor
+  /// with the mic option off (#691).
+  func setupSession(forRecording: Bool = false, completion: ((Error?) -> Void)? = nil) {
     captureQueue.async { [weak self] in
       guard let self = self else { return }
-      let error = self.buildAndStartSession()
+      let error = self.buildAndStartSession(withMic: self.micEnabled && (forRecording || self.isRecording))
       if let error = error { print("[RealtimeRecorder] Session setup failed: \(error.localizedDescription)") }
       completion?(error)
     }
@@ -225,7 +230,7 @@ final class RecorderEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
   }
 
   /// captureQueue. Returns nil when the session runs.
-  private func buildAndStartSession() -> Error? {
+  private func buildAndStartSession(withMic: Bool) -> Error? {
     DispatchQueue.main.sync {
       let orientation = UIDevice.current.orientation
       if orientation.isValidInterfaceOrientation {
@@ -248,7 +253,7 @@ final class RecorderEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
     // Configure audio session BEFORE capture session to ensure iOS locks the correct audio route
     let audioSession = AVAudioSession.sharedInstance()
     do {
-      if micEnabled {
+      if withMic {
         try audioSession.setCategory(.playAndRecord, mode: .videoRecording, options: [.defaultToSpeaker, .allowBluetooth, .mixWithOthers])
         try audioSession.setActive(true, options: .notifyOthersOnDeactivation)
         try audioSession.overrideOutputAudioPort(.speaker)
@@ -286,7 +291,7 @@ final class RecorderEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
       }
       session.addInput(videoInput)
 
-      if self.micEnabled,
+      if withMic,
          let mic = AVCaptureDevice.default(for: .audio),
          let audioInput = try? AVCaptureDeviceInput(device: mic),
          session.canAddInput(audioInput) {
@@ -306,7 +311,7 @@ final class RecorderEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
         connection.isVideoMirrored = true
       }
 
-      if self.micEnabled {
+      if withMic {
         let out = AVCaptureAudioDataOutput()
         out.setSampleBufferDelegate(self, queue: self.captureQueue)
         if session.canAddOutput(out) { session.addOutput(out); aOutput = out }
@@ -374,6 +379,59 @@ final class RecorderEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
       self?.hostView?.markReady()
     }
     return nil
+  }
+
+  // MARK: Release (#691)
+
+  /// Gives camera and mic back to iOS when the host view leaves the window
+  /// (Android: `RealtimeRecorderHostView.onDetachedFromWindow` → `releaseSession`).
+  /// Without it the singleton kept the capture session (camera + mic) and the
+  /// `.playAndRecord` route alive after a video session: green / orange
+  /// indicator still on, even during a timer without video. captureQueue, so it
+  /// is serialized with every setup and recording start.
+  func releaseSession(view: RealtimeRecorderHostView) {
+    captureQueue.async { [weak self] in
+      guard let self = self else { return }
+      // A recording still running (screen closed without "Arrêter") is finished
+      // properly first: the writer drains on writerQueue, independent of the session.
+      if self.isRecording {
+        self.stopRecording { result in
+          if case .failure(let error) = result {
+            print("[RealtimeRecorder] stop on release failed: \(error.localizedDescription)")
+          }
+        }
+      }
+      if let session = self.captureSession {
+        if let raised = RTRCatchException({
+          if session.isRunning { session.stopRunning() }
+          session.beginConfiguration()
+          session.inputs.forEach { session.removeInput($0) }
+          session.outputs.forEach { session.removeOutput($0) }
+          session.commitConfiguration()
+        }) {
+          print("[RealtimeRecorder] release raised \(raised.name.rawValue): \(raised.reason ?? "")")
+        }
+      }
+      self.captureSession = nil
+      self.videoOutput = nil
+      self.audioOutput = nil
+      self.currentDevice = nil
+      self.micActive = false
+      DispatchQueue.main.sync {
+        self.rotationObservation?.invalidate()
+        self.rotationObservation = nil
+        self.rotationCoordinator = nil
+        view.detachPreview()
+      }
+      // Audio route back to playback, mixed: the timer's beeps (expo-av) keep
+      // playing and the user's music is not interrupted. Never deactivated here.
+      do {
+        try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [.mixWithOthers])
+      } catch {
+        print("[RealtimeRecorder] Audio session release error: \(error)")
+      }
+      print("[RealtimeRecorder] Session released")
+    }
   }
 
   // MARK: Recording
@@ -757,7 +815,7 @@ public class RealtimeRecorderModule: Module {
       // The session is rebuilt for this recording (camera, mic, fps, rotation
       // coordinator) and the writer is created in its completion, on the same
       // queue, once the session runs with its geometry known: no timer.
-      self.engine.setupSession { error in
+      self.engine.setupSession(forRecording: true) { error in
         if let error = error {
           promise.reject(RecorderEngine.sessionErrorCode, error.localizedDescription)
           return
@@ -904,12 +962,27 @@ public class RealtimeRecorderHostView: ExpoView {
     onReady()
   }
 
+  /// Only an insertion into / removal from a window lands here: rotation and
+  /// app background keep the view in its window (the screen's Modals are
+  /// transparent, so they do not take it out either), hence no release /
+  /// rebuild loop.
   public override func didMoveToWindow() {
     super.didMoveToWindow()
+    let engine = RecorderEngine.shared
     if window != nil {
-      RecorderEngine.shared.hostView = self
-      RecorderEngine.shared.setupSession()
+      engine.hostView = self
+      engine.setupSession()
+    } else if engine.hostView === self {
+      // Released only by the current host view: a new timer screen that
+      // attached in the meantime keeps its session (#691).
+      engine.hostView = nil
+      engine.releaseSession(view: self)
     }
+  }
+
+  func detachPreview() {
+    currentPreview?.removeFromSuperlayer()
+    currentPreview = nil
   }
 
   func attachPreview(_ layer: AVCaptureVideoPreviewLayer) {
