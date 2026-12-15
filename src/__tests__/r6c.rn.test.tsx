@@ -268,6 +268,7 @@ describe('R6c : logique du chrono', () => {
     // retours 1.0.60 (D7) : bips arrêtés dès leur fin sur Android, focus audio rendu (retours1060Musique.rn.test.tsx).
     // i18n 1a : textes affichés passés par t() dans la logique du chrono (libellés, alertes, date incrustée) ; logique inchangée.
     // #588 : permission galerie en écriture seule sur Android.
-    expect(sha).toBe('eec785093f193ee769ab09bed240174acd033fb35ce606e18a8b321c959096db');
+    // #691 : avancement d'une seconde extrait dans lib/timerEngine.ts, appliqué seconde par seconde au retour d'arrière-plan (rattrapage sans bip, fin au temps théorique), décompte à l'horloge, écouteur AppState ; même suite d'états et de bips au premier plan (timerEngine.test.ts, timerRattrapage.rn.test.tsx).
+    expect(sha).toBe('95c18b9f1596eddc53a9be5eabb4376fa8cb33cfbf2fd06302f80e767c4ff86b');
   });
 });

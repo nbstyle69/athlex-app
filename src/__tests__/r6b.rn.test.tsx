@@ -405,7 +405,8 @@ describe('R6b : chrono et natif intacts', () => {
       .replace("          // Durée du décompte : le natif y taille le chiffre (la valeur la plus large tient dans l'anneau, #547).\n          countdownMax: countdown,\n", '')
       .replace('countdownVal, countdown, currentBox', 'countdownVal, currentBox');
     // #588 : permission galerie en écriture seule sur Android.
-    expect(sha(sans547)).toBe('bd737ff689e9ac04ea8abaaab2d24b1665419c3a30d65bb2f7df06fbf58208dc');
+    // #691 : avancement d'une seconde extrait dans lib/timerEngine.ts, appliqué seconde par seconde au retour d'arrière-plan (rattrapage sans bip, fin au temps théorique), décompte à l'horloge, écouteur AppState ; même suite d'états et de bips au premier plan (timerEngine.test.ts, timerRattrapage.rn.test.tsx).
+    expect(sha(sans547)).toBe('2f9242e546f008136ff13263b79719b4c27885cae5dc495ef375b49283b775b8');
   });
   it('module realtime-recorder et incrustations identiques à master', () => {
     const root = path.join(SRC, '..');
