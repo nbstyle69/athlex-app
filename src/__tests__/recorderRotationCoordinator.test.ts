@@ -93,7 +93,8 @@ describe('RealtimeRecorderModule.swift — orientation demandée à iOS, pas dev
   });
 
   it('log de diagnostic derrière un flag éteint en production (nom du device, angle preview, angle capture)', () => {
-    expect(src).toMatch(/static let orientationDebugLog = false/);
+    // #691 PR C : journal activable par l'option JS `orientationDebug`, éteint par défaut (recorderOrientationIos.test.ts).
+    expect(src).toMatch(/static var orientationDebugLog = false/);
     expect(src).toMatch(/\[orientation\][\s\S]*device=\\\(name\)[\s\S]*previewAngle=\\\(previewAngle\)[\s\S]*captureAngle=\\\(captureAngle\)/);
     expect(src).toMatch(/localizedName/);
   });

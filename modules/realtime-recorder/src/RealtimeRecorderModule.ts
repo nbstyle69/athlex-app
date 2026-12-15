@@ -39,6 +39,8 @@ export interface RecordingOptions extends VideoOptions {
   beeps?: boolean;
   /** WAV PCM 16 bits des bips (mêmes fichiers que le haut-parleur). */
   beepFiles?: Record<BeepType, string>;
+  /** iOS : journal de diagnostic d'orientation (NSLog `[RealtimeRecorder][orientation]`, #691) ; absent = éteint. */
+  orientationDebug?: boolean;
 }
 
 /**
