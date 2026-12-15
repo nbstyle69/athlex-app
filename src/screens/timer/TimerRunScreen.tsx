@@ -28,6 +28,7 @@ import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { HomeStackParamList, SeqBlock } from '../../navigation';
 import { blockDurationSec } from '../../utils/wodToTimer';
+import { advance, advanceCountdown, blockDone, initBlock, type StepResult, type TimerConfig, type TimerState } from '../../lib/timerEngine';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { appTimerThemeId, ensureContrast, inkOn, inkOnSecondary, TIMER_THEMES } from '../../theme/timerInk';
@@ -759,6 +760,8 @@ export default function TimerRunScreen() {
   const videoStartTimeRef = useRef<number>(0);
   const mainTimeRef = useRef('00:00');
   const lastTickTimeRef = useRef<number>(Date.now());
+  // Secondes courues au-delà du GO pendant un décompte rattrapé (#691).
+  const runCarryMsRef = useRef(0);
   const timerStartOffsetRef = useRef<number | null>(null);
   const timerStopOffsetRef = useRef<number | null>(null);
   const bgNotifIdsRef = useRef<string[]>([]);
@@ -1215,11 +1218,12 @@ export default function TimerRunScreen() {
     } catch (e) { captureError(e, { screen: 'TimerRun', action: 'playBeep' }); }
   }
 
-  function stopAndSave() {
+  /** `endAtMs` : heure théorique de fin quand elle a été dépassée hors de l'app (#691). */
+  function stopAndSave(endAtMs?: number) {
     clearTimer();
     cancelBgBeeps();
     if (withCamera && recordingActiveRef.current) {
-      timerStopOffsetRef.current = Date.now() - videoStartTimeRef.current;
+      timerStopOffsetRef.current = (endAtMs ?? Date.now()) - videoStartTimeRef.current;
       setPhase('stopped');
     } else {
       if (user) incrementCounter(user.id, 'total_timer_sessions', 1, currentBox?.id).catch(e => captureError(e, { action: 'incrementTimerSessions' }));
@@ -1344,255 +1348,131 @@ export default function TimerRunScreen() {
     }
   }
 
+  // ─── Moteur (#691) : l'écran applique l'écart d'horloge seconde par seconde ─
+  function engineCfg(): TimerConfig {
+    return { timerType, maxTime, rounds, interval, workTime, restTime, blocks: seqBlocksRef.current };
+  }
+  function readEngine(): TimerState {
+    return {
+      timerVal: timerValRef.current, roundTimeLeft: roundTimeLeftRef.current, round: currentRoundRef.current,
+      inner: innerPhaseRef.current, ywyrWork: ywyrWorkRef.current, seqIdx: seqIdxRef.current,
+      seqPausing: seqPausingRef.current, seqPauseLeft: seqPauseLeftRef.current,
+      sequenceElapsed: sequenceElapsedRef.current, splitPos: splitPosRef.current,
+    };
+  }
+  /** Reporte l'état du moteur dans les refs et l'affichage, puis joue ses événements. */
+  function applyEngine(r: StepResult, endAtMs?: number) {
+    const s = r.state;
+    timerValRef.current = s.timerVal;
+    roundTimeLeftRef.current = s.roundTimeLeft; setRoundTimeLeft(s.roundTimeLeft);
+    currentRoundRef.current = s.round; setCurrentRound(s.round);
+    innerPhaseRef.current = s.inner; setInnerPhase(s.inner);
+    ywyrWorkRef.current = s.ywyrWork;
+    seqIdxRef.current = s.seqIdx; setSeqIdx(s.seqIdx);
+    seqPausingRef.current = s.seqPausing; setSeqPausing(s.seqPausing);
+    seqPauseLeftRef.current = s.seqPauseLeft; setSeqPauseLeft(s.seqPauseLeft);
+    sequenceElapsedRef.current = s.sequenceElapsed; setSequenceElapsed(s.sequenceElapsed);
+    if (s.splitPos !== splitPosRef.current) { splitPosRef.current = s.splitPos; setSplitPos(s.splitPos); }
+    if (r.shown !== undefined) setTimerVal(r.shown);
+    for (const e of r.events) {
+      if (e.kind === 'beep') playBeep(e.beep);
+      else if (e.kind === 'block') { setSplitExerciseStart(e.at); if (e.idx === 0) setSplitLog([]); }
+      else if (e.kind === 'splitsRoundEnd') Vibration.vibrate([0, 350, 120, 350]);
+      else if (e.kind === 'waiting') { clearTimer(); setPhase('splits-waiting'); }
+      else stopAndSave(endAtMs);
+    }
+  }
+  /** `secs` secondes de minuteur écoulées à `now` ; la fin est datée au temps théorique. */
+  function runSeconds(secs: number, now: number) {
+    const r = advance(readEngine(), engineCfg(), secs);
+    applyEngine(r, now - (secs - r.used) * 1000);
+  }
+
   useEffect(() => {
     clearTimer();
+    // Retour au premier plan : rattrapage immédiat, sans attendre le prochain tick.
+    let onActive: (() => void) | null = null;
 
     if (phase === 'countdown') {
       let count = countdown;
+      let last = Date.now();
       // Android : bips dès 5 (5, 4, 3, 2, 1 + go à 0). iOS : 3, 2, 1 + go à 0.
       const tickFrom = Platform.OS === 'android' ? 5 : 3;
       if (count <= tickFrom) playBeep('tick');
       countdownVibrate(count);
-      intervalRef.current = setInterval(() => {
-        count--;
-        if (count <= 0) {
+      // Décompte calé sur l'horloge réelle : un passage en arrière-plan ne le fige pas.
+      const cdTick = (secs: number, now: number) => {
+        const r = advanceCountdown(count, secs, tickFrom);
+        count = r.count;
+        r.beeps.forEach(playBeep);
+        // Vibrations avec les bips : aucune au rattrapage.
+        if (secs === 1) countdownVibrate(count);
+        if (count === 0) {
           clearTimer();
           setCountdownVal(0);
-          playBeep('go');
-          countdownVibrate(0);
-          if (withCamera) timerStartOffsetRef.current = Date.now() - videoStartTimeRef.current;
+          // Secondes déjà courues au-delà du GO : reprises par la phase running.
+          runCarryMsRef.current = r.carry * 1000;
+          if (withCamera) timerStartOffsetRef.current = now - runCarryMsRef.current - videoStartTimeRef.current;
           setPhase('running');
         } else {
           setCountdownVal(count);
-          if (count <= tickFrom) playBeep('tick');
-          countdownVibrate(count);
         }
-      }, 1000);
+      };
+      const onInterval = () => {
+        const now = Date.now();
+        const secs = Math.max(1, Math.round((now - last) / 1000));
+        last = now;
+        cdTick(secs, now);
+      };
+      intervalRef.current = setInterval(onInterval, 1000);
+      onActive = () => {
+        const now = Date.now();
+        const secs = Math.round((now - last) / 1000);
+        if (secs < 2 || !intervalRef.current) return;
+        last = now;
+        cdTick(secs, now);
+        if (intervalRef.current) { clearInterval(intervalRef.current); intervalRef.current = setInterval(onInterval, 1000); }
+      };
     }
 
     if (phase === 'running') {
       if (countdown === 0) playBeep('go');
 
-      lastTickTimeRef.current = Date.now();
+      const carry = runCarryMsRef.current;
+      runCarryMsRef.current = 0;
+      lastTickTimeRef.current = Date.now() - carry;
       scheduleBgBeeps();
-      intervalRef.current = setInterval(() => {
+      const onInterval = () => {
         const _now = Date.now();
         const deltaSecs = Math.max(1, Math.round((_now - lastTickTimeRef.current) / 1000));
         lastTickTimeRef.current = _now;
-        const recovering = deltaSecs > 1;
-        switch (timerType) {
-
-          case 'for-time':
-            timerValRef.current += deltaSecs;
-            setTimerVal(timerValRef.current);
-            if (maxTime > 0 && timerValRef.current >= maxTime) {
-              playBeep('done');
-              stopAndSave();
-            } else if (maxTime > 0 && !recovering) {
-              const remaining = maxTime - timerValRef.current;
-              if (remaining === 3 || remaining === 2 || remaining === 1) playBeep('tick');
-            }
-            break;
-
-          case 'amrap':
-            roundTimeLeftRef.current -= deltaSecs;
-            setRoundTimeLeft(roundTimeLeftRef.current);
-            if (roundTimeLeftRef.current <= 0) {
-              playBeep('done');
-              stopAndSave();
-            } else if (roundTimeLeftRef.current <= 3 && !recovering) {
-              playBeep('tick');
-            }
-            break;
-
-          case 'emom':
-            roundTimeLeftRef.current -= deltaSecs;
-            setRoundTimeLeft(roundTimeLeftRef.current);
-            if (roundTimeLeftRef.current <= 0) {
-              const next = currentRoundRef.current + 1;
-              if (next > rounds) {
-                playBeep('done');
-                stopAndSave();
-              } else {
-                currentRoundRef.current = next;
-                setCurrentRound(next);
-                roundTimeLeftRef.current = interval * 60;
-                setRoundTimeLeft(interval * 60);
-                if (!recovering) playBeep('go');
-              }
-            } else if (roundTimeLeftRef.current <= 3 && !recovering) {
-              playBeep('tick');
-            }
-            break;
-
-          case 'tabata':
-            roundTimeLeftRef.current -= deltaSecs;
-            setRoundTimeLeft(roundTimeLeftRef.current);
-            if (roundTimeLeftRef.current <= 0) {
-              if (innerPhaseRef.current === 'work') {
-                innerPhaseRef.current = 'rest';
-                setInnerPhase('rest');
-                roundTimeLeftRef.current = restTime;
-                setRoundTimeLeft(restTime);
-                if (!recovering) playBeep('go');
-              } else {
-                const next = currentRoundRef.current + 1;
-                if (next > rounds) {
-                  playBeep('done');
-                  stopAndSave();
-                } else {
-                  currentRoundRef.current = next;
-                  setCurrentRound(next);
-                  innerPhaseRef.current = 'work';
-                  setInnerPhase('work');
-                  roundTimeLeftRef.current = workTime;
-                  setRoundTimeLeft(workTime);
-                  if (!recovering) playBeep('go');
-                }
-              }
-            } else if (roundTimeLeftRef.current <= 3 && !recovering) {
-              playBeep('tick');
-            }
-            break;
-
-          case 'splits':
-            roundTimeLeftRef.current -= deltaSecs;
-            setRoundTimeLeft(roundTimeLeftRef.current);
-            if (roundTimeLeftRef.current <= 0) {
-              splitsRoundDone();
-            } else if (roundTimeLeftRef.current <= 3 && !recovering) {
-              playBeep('tick');
-            }
-            break;
-
-          case 'ywyr':
-            if (innerPhaseRef.current === 'work') {
-              ywyrWorkRef.current += deltaSecs;
-              setTimerVal(ywyrWorkRef.current);
-            } else {
-              timerValRef.current -= deltaSecs;
-              setTimerVal(timerValRef.current);
-              if (timerValRef.current <= 0) {
-                innerPhaseRef.current = 'work';
-                setInnerPhase('work');
-                ywyrWorkRef.current = 0;
-                timerValRef.current = 0;
-                if (!recovering) playBeep('go');
-              } else if (timerValRef.current <= 3 && !recovering) {
-                playBeep('tick');
-              }
-            }
-            break;
-
-          case 'libre': {
-            const blk = seqBlocksRef.current[seqIdxRef.current];
-            if (!blk) { stopAndSave(); break; }
-            sequenceElapsedRef.current += deltaSecs;
-            setSequenceElapsed(sequenceElapsedRef.current);
-            // Inter-block pause
-            if (seqPausingRef.current) {
-              seqPauseLeftRef.current -= deltaSecs;
-              setSeqPauseLeft(seqPauseLeftRef.current);
-              if (seqPauseLeftRef.current <= 0) advanceSeq();
-              else if (seqPauseLeftRef.current <= 3 && !recovering) playBeep('tick');
-              break;
-            }
-            // Run current block
-            switch (blk.type) {
-              case 'amrap':
-                roundTimeLeftRef.current -= deltaSecs; setRoundTimeLeft(roundTimeLeftRef.current);
-                if (roundTimeLeftRef.current <= 0) seqBlockDone();
-                else if (roundTimeLeftRef.current <= 3 && !recovering) playBeep('tick');
-                break;
-              case 'for-time':
-                timerValRef.current += deltaSecs; setTimerVal(timerValRef.current);
-                const capSec = blockDurationSec(blk);
-                if (capSec > 0 && timerValRef.current >= capSec) seqBlockDone();
-                break;
-              case 'emom':
-                roundTimeLeftRef.current -= deltaSecs; setRoundTimeLeft(roundTimeLeftRef.current);
-                if (roundTimeLeftRef.current <= 0) {
-                  const nxt = currentRoundRef.current + 1;
-                  if (nxt > blk.emomRounds) seqBlockDone();
-                  else {
-                    const ivSec = blk.emomInterval === 0 ? (blk.emomCustomSec ?? 90) : blk.emomInterval * 60;
-                    currentRoundRef.current = nxt; setCurrentRound(nxt);
-                    roundTimeLeftRef.current = ivSec; setRoundTimeLeft(ivSec); if (!recovering) playBeep('go');
-                  }
-                } else if (roundTimeLeftRef.current <= 3 && !recovering) { playBeep('tick'); }
-                break;
-              case 'tabata':
-                roundTimeLeftRef.current -= deltaSecs; setRoundTimeLeft(roundTimeLeftRef.current);
-                if (roundTimeLeftRef.current <= 0) {
-                  if (innerPhaseRef.current === 'work') { innerPhaseRef.current = 'rest'; setInnerPhase('rest'); roundTimeLeftRef.current = blk.restSec; setRoundTimeLeft(blk.restSec); if (!recovering) playBeep('go'); }
-                  else { const nxt = currentRoundRef.current + 1; if (nxt > blk.tabRounds) seqBlockDone(); else { currentRoundRef.current = nxt; setCurrentRound(nxt); innerPhaseRef.current = 'work'; setInnerPhase('work'); roundTimeLeftRef.current = blk.workSec; setRoundTimeLeft(blk.workSec); if (!recovering) playBeep('go'); } }
-                } else if (roundTimeLeftRef.current <= 3 && !recovering) { playBeep('tick'); }
-                break;
-              case 'split':
-                // chrono global toujours en marche ; seul le repos compte à rebours
-                timerValRef.current += deltaSecs; setTimerVal(timerValRef.current);
-                if (innerPhaseRef.current === 'rest') {
-                  roundTimeLeftRef.current -= deltaSecs; setRoundTimeLeft(roundTimeLeftRef.current);
-                  if (roundTimeLeftRef.current <= 0) { innerPhaseRef.current = 'work'; setInnerPhase('work'); roundTimeLeftRef.current = 0; setRoundTimeLeft(0); if (!recovering) playBeep('go'); }
-                  else if (roundTimeLeftRef.current <= 3 && !recovering) playBeep('tick');
-                }
-                break;
-              case 'ywyr':
-                if (innerPhaseRef.current === 'work') { ywyrWorkRef.current += deltaSecs; setTimerVal(ywyrWorkRef.current); }
-                else { timerValRef.current -= deltaSecs; setTimerVal(timerValRef.current); if (timerValRef.current <= 0) seqBlockDone(); else if (timerValRef.current <= 3 && !recovering) playBeep('tick'); }
-                break;
-            }
-            break;
-          }
-        }
-      }, 1000);
+        runSeconds(deltaSecs, _now);
+      };
+      intervalRef.current = setInterval(onInterval, 1000);
+      onActive = () => {
+        const now = Date.now();
+        const secs = Math.round((now - lastTickTimeRef.current) / 1000);
+        if (secs < 2 || !intervalRef.current) return;
+        lastTickTimeRef.current = now;
+        runSeconds(secs, now);
+        // Prochain tick une seconde pleine après le rattrapage (sinon seconde comptée deux fois).
+        if (intervalRef.current) { clearInterval(intervalRef.current); intervalRef.current = setInterval(onInterval, 1000); }
+      };
+      if (carry >= 1500) onActive();
     }
 
-    return () => { clearTimer(); cancelBgBeeps(); };
+    const sub = onActive
+      ? AppState.addEventListener('change', st => { if (st === 'active') onActive?.(); })
+      : null;
+    return () => { sub?.remove(); clearTimer(); cancelBgBeeps(); };
   }, [phase]);
 
   // ─── Sequence helpers ─────────────────────────────────────────────────────
   function initSeqBlockByIdx(idx: number) {
-    const blk = seqBlocksRef.current[idx];
-    if (!blk) return;
-    if (idx === 0) {
-      sequenceElapsedRef.current = 0; setSequenceElapsed(0); setSplitLog([]);
-    }
-    setSplitExerciseStart(sequenceElapsedRef.current);
-    innerPhaseRef.current = 'work'; setInnerPhase('work');
-    ywyrWorkRef.current = 0; timerValRef.current = 0; setTimerVal(0);
-    currentRoundRef.current = 1; setCurrentRound(1);
-    seqPausingRef.current = false; setSeqPausing(false);
-    switch (blk.type) {
-      case 'amrap': { const durSec = blockDurationSec(blk); roundTimeLeftRef.current = durSec; setRoundTimeLeft(durSec); break; }
-      case 'for-time': roundTimeLeftRef.current = 0; setRoundTimeLeft(0); break;
-      case 'emom': {
-        const ivSec = blk.emomInterval === 0 ? (blk.emomCustomSec ?? 90) : blk.emomInterval * 60;
-        roundTimeLeftRef.current = ivSec; setRoundTimeLeft(ivSec); break;
-      }
-      case 'tabata': roundTimeLeftRef.current = blk.workSec; setRoundTimeLeft(blk.workSec); break;
-      case 'ywyr': roundTimeLeftRef.current = 0; setRoundTimeLeft(0); break;
-      case 'split':
-        roundTimeLeftRef.current = 0; setRoundTimeLeft(0);
-        splitPosRef.current = { ex: 0, set: 1 }; setSplitPos({ ex: 0, set: 1 });
-        break;
-    }
+    applyEngine(initBlock(readEngine(), engineCfg(), idx));
   }
   function seqBlockDone() {
-    const blk = seqBlocksRef.current[seqIdxRef.current];
-    if (blk && blk.pauseSec > 0) {
-      seqPausingRef.current = true; seqPauseLeftRef.current = blk.pauseSec;
-      setSeqPausing(true); setSeqPauseLeft(blk.pauseSec);
-      innerPhaseRef.current = 'rest'; setInnerPhase('rest');
-      playBeep('go');
-    } else { advanceSeq(); }
-  }
-  function advanceSeq() {
-    const next = seqIdxRef.current + 1;
-    if (next >= seqBlocksRef.current.length) { playBeep('done'); stopAndSave(); return; }
-    seqIdxRef.current = next; setSeqIdx(next);
-    initSeqBlockByIdx(next);
-    playBeep('go');
+    applyEngine(blockDone(readEngine(), engineCfg()));
   }
 
   // ─── SPLIT (B5) : « Série terminée » → split enregistré, repos de l'exercice, exercice suivant ─
@@ -1618,19 +1498,6 @@ export default function TimerRunScreen() {
     playBeep('go');
   }
 
-  // ─── SPLITS: round ended (auto) → wait for tap or finish ───────────────────
-  function splitsRoundDone() {
-    playBeep('done');
-    Vibration.vibrate([0, 350, 120, 350]);
-    if (currentRoundRef.current >= rounds) {
-      // Last round done → finalize session
-      stopAndSave();
-    } else {
-      // Pause timer, wait for user tap to start next round
-      clearTimer();
-      setPhase('splits-waiting');
-    }
-  }
   // Tap-anywhere handler to launch the next splits round
   function splitsNextRound() {
     if (timerType !== 'splits' || phase !== 'splits-waiting') return;

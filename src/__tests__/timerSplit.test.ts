@@ -48,7 +48,9 @@ describe('bloc Split', () => {
 
 describe('minuteur', () => {
   it('le chrono global tourne, seul le repos compte à rebours', () => {
-    expect(timer).toMatch(/case 'split':\s+\/\/ chrono global toujours en marche[\s\S]*?timerValRef\.current \+= deltaSecs;[\s\S]*?if \(innerPhaseRef\.current === 'rest'\)/);
+    // #691 : l'avancement d'une seconde vit dans lib/timerEngine.ts (comportement couvert par timerEngine.test.ts).
+    const moteur = fs.readFileSync(path.join(__dirname, '..', 'lib/timerEngine.ts'), 'utf8');
+    expect(moteur).toMatch(/case 'split':\s+\/\/ chrono global toujours en marche[\s\S]*?s\.timerVal \+= 1;[\s\S]*?if \(s\.inner === 'rest'\)/);
   });
 
   it('« Série terminée » : split enregistré au temps global, repos de l\'exercice courant, exercice suivant, fin du bloc après la dernière série', () => {
