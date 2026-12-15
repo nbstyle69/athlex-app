@@ -62,13 +62,18 @@ describe('RealtimeRecorderModule.swift — orientation du fichier (#691 PR C)', 
     expect(reframe).toContain('RecorderEngine.centeredCrop(source: source, target: target)');
   });
 
-  it('iOS 26+, caméra avant seulement : format à ratios dynamiques 9:16 et 16:9, au plus près de 1080p, fps respectés', () => {
-    const find = block('private func dynamicAspectFrontCamera()', 'private static func distanceTo1080p(');
+  it('iOS 26+, caméra avant seulement : format à ratios dynamiques 9:16 et 16:9, choisi par la règle, fps respectés', () => {
+    const find = block('private func dynamicAspectFrontCamera()', 'static func dynamicFormatIndex(');
     expect(src).toMatch(/@available\(iOS 26\.0, \*\)\s*private func dynamicAspectFrontCamera\(\)/);
     expect(find).toContain('deviceTypes: [.builtInUltraWideCamera, .builtInWideAngleCamera], mediaType: .video, position: .front');
     expect(find).toContain('ratios.contains(.ratio9x16) && ratios.contains(.ratio16x9)');
     expect(find).toMatch(/videoSupportedFrameRateRanges\.contains\(where: \{ \$0\.minFrameRate <= wanted && wanted <= \$0\.maxFrameRate \}\)/);
-    expect(find).toContain('candidates.min(by: { RecorderEngine.distanceTo1080p($0) < RecorderEngine.distanceTo1080p($1) })');
+    expect(find).toContain('guard let index = RecorderEngine.dynamicFormatIndex(shortSides: candidates.map { RecorderEngine.shortSide($0) }) else { continue }');
+    expect(find).toContain('return (device, candidates[index])');
+    expect(src).toMatch(/private static func shortSide\(_ format: AVCaptureDevice\.Format\) -> Int \{\s*let d = CMVideoFormatDescriptionGetDimensions\(format\.formatDescription\)\s*return Int\(min\(d\.width, d\.height\)\)/);
+    // Journal : formats candidats (dimensions) et format retenu.
+    expect(find).toMatch(/debugLog\("dynamic formats type=[\s\S]*candidates=\[[\s\S]*chosen=/);
+    expect(src).not.toContain('distanceTo1080p');
     const build = block('private func buildAndStartSession(withMic: Bool)', '// MARK: Release');
     expect(build).toMatch(/if #available\(iOS 26\.0, \*\), currentFacing == \.front \{\s*dynamicChoice = dynamicAspectFrontCamera\(\)/);
     expect(build).toContain('let camera = dynamicChoice?.device ?? defaultCamera');
@@ -103,5 +108,82 @@ describe('RealtimeRecorderModule.swift — orientation du fichier (#691 PR C)', 
       'first buffer=\\(bufW)x\\(bufH) encoder=\\(vidW)x\\(vidH)']) {
       expect(src).toContain(field);
     }
+  });
+});
+
+/**
+ * Règle de choix du format dynamique, exécutée : la fonction Swift est écrite dans
+ * un sous-ensemble commun (parenthèses, while, abs / .count / nil) que ce test
+ * convertit en JS. Les formats à ratios dynamiques sont carrés (1280 à 4032) :
+ * le plus petit dont le petit côté est >= 1920 (son 9:16 fait au moins
+ * 1080×1920, sans agrandissement), sinon le plus grand.
+ */
+export function swiftDynamicFormatIndex(swift: string): (shortSides: number[]) => number | null {
+  const head = 'static func dynamicFormatIndex(shortSides: [Int]) -> Int? {';
+  const i = swift.indexOf(head);
+  if (i < 0) throw new Error('dynamicFormatIndex absente');
+  const end = swift.indexOf('\n  }\n', i);
+  const body = swift.slice(i + head.length, end);
+  const js = body
+    .replace(/\.count\b/g, '.length')
+    .replace(/\bnil\b/g, 'null')
+    .replace(/(?<![.\w])abs\(/g, 'Math.abs(');
+  // eslint-disable-next-line no-new-func
+  return new Function('shortSides', js) as (shortSides: number[]) => number | null;
+}
+
+describe('choix du format dynamique (dynamicFormatIndex)', () => {
+  const pick = swiftDynamicFormatIndex(src);
+  const chosen = (sides: number[]) => { const k = pick(sides); return k === null ? null : sides[k]; };
+
+  it('1280, 1440, 1920, 2160, 4032 → 1920, quel que soit l’ordre', () => {
+    expect(chosen([1280, 1440, 1920, 2160, 4032])).toBe(1920);
+    expect(chosen([4032, 2160, 1920, 1440, 1280])).toBe(1920);
+    expect(chosen([2160, 1280, 4032, 1440, 1920])).toBe(1920);
+  });
+  it('sans 1920 : le plus petit au-dessus (2160), jamais un plus petit agrandi', () => {
+    expect(chosen([1280, 1440, 2160, 4032])).toBe(2160);
+    expect(chosen([4032, 1280, 2160])).toBe(2160);
+  });
+  it('aucun >= 1920 : le plus grand disponible', () => {
+    expect(chosen([1280, 1440])).toBe(1440);
+    expect(chosen([1440, 1280, 1080])).toBe(1440);
+  });
+  it('un seul candidat : celui-là ; aucun : nil ; égalité : le premier', () => {
+    expect(pick([1280])).toBe(0);
+    expect(pick([4032])).toBe(0);
+    expect(pick([])).toBeNull();
+    expect(pick([1920, 1920])).toBe(0);
+  });
+});
+
+describe('Center Stage coupé pour un cadre fixe (#691 PR C)', () => {
+  const cs = block('private func disableCenterStage(_ camera: AVCaptureDevice) {', '// MARK: Helpers');
+  const build = block('private func buildAndStartSession(withMic: Bool)', '// MARK: Release');
+  const release = block('func releaseSession(view: RealtimeRecorderHostView) {', '// MARK: Recording');
+
+  it('mode .app d’abord, puis isCenterStageEnabled = false, dans RTRCatchException', () => {
+    expect(cs).toMatch(/RTRCatchException\(\{\s*AVCaptureDevice\.centerStageControlMode = \.app\s*AVCaptureDevice\.isCenterStageEnabled = false\s*\}\)/);
+    // Une seule écriture de chaque réglage dans tout le module : celle du bloc protégé.
+    expect(src.match(/AVCaptureDevice\.centerStageControlMode =/g)?.length).toBe(1);
+    expect(src.match(/AVCaptureDevice\.isCenterStageEnabled =/g)?.length).toBe(1);
+  });
+  it('une exception devient une ligne de journal, jamais un échec de session', () => {
+    expect(cs).toMatch(/\) \{\s*NSLog\("\[RealtimeRecorder\] Center Stage not disabled: %@ — %@"/);
+    expect(cs).not.toMatch(/return sessionError|throw /);
+  });
+  it('appelé à chaque construction de session, une fois l’appareil configuré', () => {
+    const configured = build.indexOf('if let configError = configError { return configError }');
+    const call = build.indexOf('disableCenterStage(camera)');
+    expect(configured).toBeGreaterThan(0);
+    expect(call).toBeGreaterThan(configured);
+    expect(build.indexOf('session.startRunning()')).toBeGreaterThan(call);
+  });
+  it('journal : état avant et après (mode, activé, actif)', () => {
+    expect(cs).toContain('let before = "mode=\\(AVCaptureDevice.centerStageControlMode.rawValue) enabled=\\(AVCaptureDevice.isCenterStageEnabled) active=\\(camera.isCenterStageActive)"');
+    expect(cs).toMatch(/debugLog\("centerStage before \\\(before\) after mode=/);
+  });
+  it('non modifié à la relâche de session', () => {
+    expect(release).not.toMatch(/centerstage/i);
   });
 });

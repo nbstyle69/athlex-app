@@ -374,6 +374,7 @@ final class RecorderEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
       return sessionError("configure", raised: raised)
     }
     if let configError = configError { return configError }
+    disableCenterStage(camera)
 
     currentDevice = camera
     dynamicAspectFormat = dynamicFormat
@@ -860,8 +861,8 @@ final class RecorderEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
 
   /// Front camera with a format offering both 9:16 and 16:9 dynamic aspect ratios
   /// (Center Stage front camera: iPhone 17, iPhone Air, iPhone 17 Pro and later),
-  /// 8-bit 4:2:0, supporting the requested fps, closest to 1080p. nil on earlier
-  /// models (no such format): the former camera and preset are kept.
+  /// 8-bit 4:2:0, supporting the requested fps, chosen by `dynamicFormatIndex`.
+  /// nil on earlier models (no such format): the former camera and preset are kept.
   @available(iOS 26.0, *)
   private func dynamicAspectFrontCamera() -> (device: AVCaptureDevice, format: AVCaptureDevice.Format)? {
     let discovery = AVCaptureDevice.DiscoverySession(
@@ -875,16 +876,62 @@ final class RecorderEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
           && (sub == kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange || sub == kCVPixelFormatType_420YpCbCr8BiPlanarFullRange)
           && format.videoSupportedFrameRateRanges.contains(where: { $0.minFrameRate <= wanted && wanted <= $0.maxFrameRate })
       }
-      if let best = candidates.min(by: { RecorderEngine.distanceTo1080p($0) < RecorderEngine.distanceTo1080p($1) }) {
-        return (device, best)
-      }
+      guard let index = RecorderEngine.dynamicFormatIndex(shortSides: candidates.map { RecorderEngine.shortSide($0) }) else { continue }
+      RecorderEngine.debugLog("dynamic formats type=\(device.deviceType.rawValue) candidates=[\(candidates.map { RecorderEngine.dimensionsText($0) }.joined(separator: ","))] chosen=\(RecorderEngine.dimensionsText(candidates[index]))")
+      return (device, candidates[index])
     }
     return nil
   }
 
-  private static func distanceTo1080p(_ format: AVCaptureDevice.Format) -> Int {
+  /// Format rule (#691), pure, on the short side of the native dimensions (the
+  /// dynamic-ratio formats are square, 1280 to 4032): the smallest whose short
+  /// side is >= 1920, so its 9:16 or 16:9 is at least 1080×1920 and never
+  /// upscaled; if there is none, the largest. Ties keep the first. nil when empty.
+  /// Written in a subset that recorderOrientationIos.test.ts also runs: keep the
+  /// parentheses, `while`, `abs` / `.count` / `nil` only.
+  static func dynamicFormatIndex(shortSides: [Int]) -> Int? {
+    var best = -1
+    var i = 0
+    while (i < shortSides.count) {
+      let side = shortSides[i]
+      if (best < 0) {
+        best = i
+      } else if (side >= 1920) {
+        if (shortSides[best] < 1920 || side < shortSides[best]) {
+          best = i
+        }
+      } else if (shortSides[best] < 1920 && side > shortSides[best]) {
+        best = i
+      }
+      i += 1
+    }
+    return best < 0 ? nil : best
+  }
+
+  private static func shortSide(_ format: AVCaptureDevice.Format) -> Int {
     let d = CMVideoFormatDescriptionGetDimensions(format.formatDescription)
-    return abs(Int(max(d.width, d.height)) - 1920) + abs(Int(min(d.width, d.height)) - 1080)
+    return Int(min(d.width, d.height))
+  }
+
+  private static func dimensionsText(_ format: AVCaptureDevice.Format) -> String {
+    let d = CMVideoFormatDescriptionGetDimensions(format.formatDescription)
+    return "\(d.width)x\(d.height)"
+  }
+
+  /// Center Stage off for a fixed frame during the session (#691). Class
+  /// properties; Apple: `isCenterStageEnabled` "can only be set" under the app or
+  /// cooperative control mode, and setting it under `.user` throws — hence the
+  /// mode first. An exception becomes a log line, never a session failure. Not
+  /// restored on release: no documented reason to. captureQueue.
+  private func disableCenterStage(_ camera: AVCaptureDevice) {
+    let before = "mode=\(AVCaptureDevice.centerStageControlMode.rawValue) enabled=\(AVCaptureDevice.isCenterStageEnabled) active=\(camera.isCenterStageActive)"
+    if let raised = RTRCatchException({
+      AVCaptureDevice.centerStageControlMode = .app
+      AVCaptureDevice.isCenterStageEnabled = false
+    }) {
+      NSLog("[RealtimeRecorder] Center Stage not disabled: %@ — %@", raised.name.rawValue, raised.reason ?? "no reason")
+    }
+    RecorderEngine.debugLog("centerStage before \(before) after mode=\(AVCaptureDevice.centerStageControlMode.rawValue) enabled=\(AVCaptureDevice.isCenterStageEnabled) active=\(camera.isCenterStageActive)")
   }
 
   /// Dynamic aspect ratio following the wanted orientation (9:16 in portrait,
