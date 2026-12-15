@@ -48,7 +48,8 @@ describe('RealtimeRecorderModule.swift — orientation demandée à iOS, pas dev
     expect(setup).toMatch(/RTRCatchException\(\{\s*session\.startRunning\(\)\s*\}\)/);
     expect(src).not.toMatch(/asyncAfter/);
     // La promesse JS attend la complétion de setupSession, sur la file de capture.
-    expect(src).toMatch(/self\.engine\.setupSession \{ error in/);
+    // #691 : la session de l'enregistrement est la seule à pouvoir ouvrir le micro.
+    expect(src).toMatch(/self\.engine\.setupSession\(forRecording: true\) \{ error in/);
     expect(src).toMatch(/promise\.reject\(RecorderEngine\.sessionErrorCode/);
   });
 
