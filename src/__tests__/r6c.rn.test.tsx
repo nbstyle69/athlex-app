@@ -270,6 +270,7 @@ describe('R6c : logique du chrono', () => {
     // #588 : permission galerie en écriture seule sur Android.
     // #691 : avancement d'une seconde extrait dans lib/timerEngine.ts, appliqué seconde par seconde au retour d'arrière-plan (rattrapage sans bip, fin au temps théorique), décompte à l'horloge, écouteur AppState ; même suite d'états et de bips au premier plan (timerEngine.test.ts, timerRattrapage.rn.test.tsx).
     // #695 : avec caméra, l'aperçu pose allowsRecordingIOS: false (lecture seule mélangée, comme le natif) ; seul handleStartRecording passe à allowsRecordingIOS: mic (r6cOptionsVideo.rn.test.tsx).
-    expect(sha).toBe('abe610ddbfbea8e4ea507457212f0d5f335305496e919a4314a4ff8f61914087');
+    // #693 : bips d'arrière-plan planifiés depuis bgBeepSchedule (calendrier tiré du moteur, report du décompte, Splits round par round, replanification au début réel d'un bloc) ; l'écran ne fait que planifier / annuler (bgBeepSchedule.test.ts, timerBipsArrierePlan.rn.test.tsx).
+    expect(sha).toBe('24f8ea19999daaac8428a05ae5f118ef34aac7eb239d3c5697907905aef09110');
   });
 });

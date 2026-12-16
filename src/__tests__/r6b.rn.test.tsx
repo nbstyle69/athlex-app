@@ -407,7 +407,8 @@ describe('R6b : chrono et natif intacts', () => {
     // #588 : permission galerie en écriture seule sur Android.
     // #691 : avancement d'une seconde extrait dans lib/timerEngine.ts, appliqué seconde par seconde au retour d'arrière-plan (rattrapage sans bip, fin au temps théorique), décompte à l'horloge, écouteur AppState ; même suite d'états et de bips au premier plan (timerEngine.test.ts, timerRattrapage.rn.test.tsx).
     // #695 : avec caméra, l'aperçu pose allowsRecordingIOS: false (lecture seule mélangée, comme le natif) ; seul handleStartRecording passe à allowsRecordingIOS: mic (r6cOptionsVideo.rn.test.tsx).
-    expect(sha(sans547)).toBe('e4d70c2933579c05fa39277aa3ede9f0827a04f7f0488256a48d46992720189d');
+    // #693 : bips d'arrière-plan planifiés depuis bgBeepSchedule (calendrier tiré du moteur, report du décompte, Splits round par round, replanification au début réel d'un bloc) ; l'écran ne fait que planifier / annuler (bgBeepSchedule.test.ts, timerBipsArrierePlan.rn.test.tsx).
+    expect(sha(sans547)).toBe('8750a1e27ed7ff58e5284ed1a2604b5657d081f90066305f5f2039397220b65f');
   });
   it('module realtime-recorder et incrustations identiques à master', () => {
     const root = path.join(SRC, '..');
