@@ -68,6 +68,7 @@ describe('minuteur', () => {
     const run = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'i18n', 'locales', 'fr.json'), 'utf8')).timer.run;
     expect([run.skipRest, run.setDone, run.roundDone]).toEqual(['PASSER LE REPOS', 'SÉRIE TERMINÉE', 'ROUND TERMINÉ']);
     expect(timer).toContain('{splitLog.length > 0 && (');
-    expect(timer).toContain("case 'split': break; // dynamique");
+    // #693 : le bloc Split (durée inconnue) arrête la planification des bips d'arrière-plan, règle sortie dans lib/bgBeepSchedule.ts.
+    expect(fs.readFileSync(path.join(__dirname, '..', 'lib/bgBeepSchedule.ts'), 'utf8')).toContain("return blk.type === 'ywyr' || blk.type === 'split' ||");
   });
 });
