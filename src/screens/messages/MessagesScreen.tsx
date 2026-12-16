@@ -17,14 +17,13 @@ import { dateLocale } from '../../i18n/locale';
 const GIPHY_KEY_TAG = 'giphy-key:' + (process.env.EXPO_PUBLIC_GIPHY_KEY ?? '') + ':giphy-end';
 const GIPHY_API_KEY = GIPHY_KEY_TAG.slice('giphy-key:'.length, -':giphy-end'.length);
 interface GifResult { id: string; url: string; preview: string; }
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
 import { supabase } from '../../lib/supabase';
 import { captureError } from '../../lib/sentry';
 import i18n from '../../i18n';
 import { resolveStorageUrls, isExternalValue } from '../../lib/storageUrl';
 import { uploadMessageAttachment, MESSAGE_ATTACHMENTS_BUCKET } from '../../lib/messageAttachments';
-import { lastSeenMessagesKey, markMessagesSeen } from '../../lib/unreadMessages';
+import { recordMessagesRead } from '../../lib/unreadMessages';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme, AppTheme } from '../../context/ThemeContext';
 import { sendNewMessageNotification } from '../../services/notifications';
@@ -260,8 +259,7 @@ export default function MessagesScreen() {
       setTimeout(() => listRef.current?.scrollToEnd({ animated: false }), 100);
     });
     if (user && currentBox) {
-      AsyncStorage.setItem(lastSeenMessagesKey(user.id, currentBox.id), new Date().toISOString());
-      markMessagesSeen();
+      recordMessagesRead(user.id, currentBox.id);
     }
   }, [load, user, currentBox]));
 

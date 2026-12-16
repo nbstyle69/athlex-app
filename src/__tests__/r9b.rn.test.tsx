@@ -76,7 +76,8 @@ jest.mock('../lib/storageUrl', () => ({
   isExternalValue: (v: string) => v.startsWith('https://'),
 }));
 jest.mock('../lib/messageAttachments', () => ({ uploadMessageAttachment: jest.fn(), MESSAGE_ATTACHMENTS_BUCKET: 'message-attachments' }));
-jest.mock('../lib/unreadMessages', () => ({ lastSeenMessagesKey: () => 'k', markMessagesSeen: jest.fn() }));
+const mockRecordMessagesRead = jest.fn(async (_u: string, _b: string) => undefined);
+jest.mock('../lib/unreadMessages', () => ({ recordMessagesRead: (u: string, b: string) => mockRecordMessagesRead(u, b) }));
 jest.mock('../services/notifications', () => ({ sendNewMessageNotification: jest.fn(async () => {}) }));
 jest.mock('../services/gamification', () => ({ incrementCounter: jest.fn(async () => {}) }));
 jest.mock('../services/moderation', () => ({ getBlockedUserIds: async () => [] }));
@@ -551,6 +552,12 @@ describe('R9b : navigation et callbacks inchangés', () => {
     await settle();
     expect(mockCalls.some((x) => x.table === 'group_messages' && x.method === 'insert')).toBe(true);
     expect(input().props.value).toBe('');
+  });
+
+  it('Messages : l’ouverture enregistre la lecture en base pour la box active (#703)', async () => {
+    mockRecordMessagesRead.mockClear();
+    await mount(<MessagesScreen />);
+    expect(mockRecordMessagesRead).toHaveBeenCalledWith('me', 'box-1');
   });
 
   it('Infos : chaque lien garde son adresse', async () => {

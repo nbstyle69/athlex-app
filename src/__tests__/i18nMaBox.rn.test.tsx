@@ -104,7 +104,7 @@ jest.mock('../lib/storageUrl', () => ({
   isExternalValue: (v: string) => v.startsWith('https://'),
 }));
 jest.mock('../lib/messageAttachments', () => ({ uploadMessageAttachment: jest.fn(), MESSAGE_ATTACHMENTS_BUCKET: 'message-attachments' }));
-jest.mock('../lib/unreadMessages', () => ({ lastSeenMessagesKey: () => 'k', markMessagesSeen: jest.fn(), countUnreadMessages: jest.fn(async () => 0) }));
+jest.mock('../lib/unreadMessages', () => ({ recordMessagesRead: jest.fn(async () => undefined), countUnreadMessages: jest.fn(async () => 0) }));
 jest.mock('../services/membership', () => ({
   ...jest.requireActual('../services/membership'),
   getMyPlanStatus: async () => null,
