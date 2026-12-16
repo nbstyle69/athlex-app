@@ -2,7 +2,11 @@
 -- Badges de régularité et premier score attribués par le serveur à chaque
 -- séance validée (athlex-app #702, PR 1 : migration)
 --
--- Appliquée en prod : NON (en attente du feu vert de Nab).
+-- Appliquée en prod : OUI, le 16/12/2026 à 20:27:28 heure de Paris (19:27:28 UTC),
+-- sur feu vert de Nab, en une transaction (psql -X -1). Dump d'avant :
+-- db-dumps/2026-12-16/athlex-prod-public-internal-20261216T161134Z.dump.
+-- Rattrapage (scripts/rattrapage-badges-seances-702.sql) exécuté : OUI, le
+-- 16/12/2026 à 20:29:46 heure de Paris : 203 séances versées, 9 badges posés.
 -- Pas de BEGIN/COMMIT dans ce fichier (le test le rejoue par \i dans sa
 -- transaction annulée) : il se joue en UNE transaction :
 --   PGCLIENTENCODING=UTF8 psql "$PROD_DB_URL" -X -1 -v ON_ERROR_STOP=1 -f <ce fichier>
