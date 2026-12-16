@@ -45,6 +45,8 @@ const TABLES_ECRITURE_SERVEUR = new Map([
     + 'résolues par resoudre_alerte_membre()'],
   ['box_programming_invitations', 'invitations box → box (#461) — écrites par les seules fonctions '
     + '*_programming_invitation de 20270167'],
+  ['message_read_markers', 'dernière lecture des messages (#703) — écrite par la seule fonction '
+    + 'mark_messages_seen() de 20270176'],
 ]);
 
 /**
