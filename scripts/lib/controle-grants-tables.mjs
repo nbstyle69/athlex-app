@@ -78,6 +78,22 @@ const FONCTIONS_SERVEUR = new Map([
     + 'un client lirait la langue de n\'importe quel compte'],
 ]);
 
+/**
+ * Exceptions à T3 : droits d'écriture de *colonne* accordés exprès à
+ * `authenticated`, pour qu'une colonne voisine reste fermée. Exactement ces
+ * colonnes et ces privilèges ; tout autre grant de colonne fait échouer T3.
+ * T21 vérifie que les colonnes `fermees` ne sont écrites par aucun client.
+ */
+const COLONNES_ECRITURE_CLIENT = new Map([
+  ['athlete_badges', {
+    colonnes: ['achieved_at', 'athlete_id', 'badge_key', 'id'],
+    privileges: ['INSERT', 'UPDATE'],
+    fermees: ['seen_at'],
+    raison: 'badges vus (#702, 20270178) : la règle badges_admin_write laisse un admin de box '
+      + 'écrire les badges de ses athlètes ; seen_at n\'est écrit que par mark_badges_seen()',
+  }],
+]);
+
 /** Bits de `pg_trigger.tgtype`. */
 const TG = { ROW: 1, BEFORE: 2, INSERT: 4, DELETE: 8, UPDATE: 16 };
 
@@ -150,7 +166,8 @@ const GARDES_DECLENCHEUR = [
  * décompte le dirait au lieu de le taire.
  */
 export const ASSERTIONS_GRANTS_TABLES = 9 + TABLES_ECRITURE_SERVEUR.size + GARDES_DECLENCHEUR.length
-  + TABLES_FERMEES.length + 3 + 2 + FONCTIONS_SERVEUR.size; // T1..T9, T10 par table, T11..T13 et T16 par garde, T14 par table fermée, T15, T17, T18, T19a, T19b, T20 par fonction
+  + TABLES_FERMEES.length + 3 + 2 + FONCTIONS_SERVEUR.size
+  + [...COLONNES_ECRITURE_CLIENT.values()].reduce((n, t) => n + t.fermees.length, 0); // T1..T9, T10 par table, T11..T13 et T16 par garde, T14 par table fermée, T15, T17, T18, T19a, T19b, T20 par fonction, T21 par colonne fermée
 
 const PRIV_LISTE = privs => privs.map(p => `'${p}'`).join(', ');
 
@@ -218,7 +235,7 @@ export function controlerGrantsTables(query, assert) {
   // pas eu lieu.
   const colonnes = query(`
     select c.relname || '.' || att.attname || ' → ' || a.grantee::regrole::text
-           || ' (' || a.privilege_type || ')'
+           || ' (' || a.privilege_type || ')', c.relname, att.attname, a.grantee::regrole::text, a.privilege_type
     from pg_attribute att
     join pg_class c on c.oid = att.attrelid
     join pg_namespace n on n.oid = c.relnamespace,
@@ -227,10 +244,15 @@ export function controlerGrantsTables(query, assert) {
       and a.grantee in ('anon'::regrole::oid, 'authenticated'::regrole::oid)
       and a.privilege_type <> 'SELECT'
     order by 1
-  `).map(r => r[0]);
+  `).filter(([, table, colonne, role, privilege]) => {
+    const exception = COLONNES_ECRITURE_CLIENT.get(table);
+    return !(exception && role === 'authenticated' && exception.colonnes.includes(colonne)
+      && exception.privileges.includes(privilege));
+  }).map(r => r[0]);
 
   assert(
-    'T3 — aucun grant d\'écriture de colonne pour `anon` ou `authenticated`',
+    'T3 — aucun grant d\'écriture de colonne pour `anon` ou `authenticated` '
+      + `(hors ${[...COLONNES_ECRITURE_CLIENT.keys()].join(', ')})`,
     colonnes.length === 0,
     colonnes.length ? `${colonnes.length} : ${colonnes.join(', ')}` : '',
   );
@@ -404,6 +426,32 @@ export function controlerGrantsTables(query, assert) {
   controlerHelpersFermes(query, assert);
   controlerSecdefSansGarde(query, assert);
   controlerFonctionsServeur(query, assert);
+  controlerColonnesFermees(query, assert);
+}
+
+/** T21 : les colonnes `fermees` de COLONNES_ECRITURE_CLIENT, écrites par aucun client. */
+function controlerColonnesFermees(query, assert) {
+  for (const [table, { fermees, raison }] of COLONNES_ECRITURE_CLIENT) {
+    for (const colonne of fermees) {
+      const [[etat]] = query(`
+        select coalesce((select coalesce(nullif(concat_ws(',',
+                           case when has_column_privilege('anon', att.attrelid, att.attnum, 'INSERT') then 'anon:INSERT' end,
+                           case when has_column_privilege('anon', att.attrelid, att.attnum, 'UPDATE') then 'anon:UPDATE' end,
+                           case when has_column_privilege('authenticated', att.attrelid, att.attnum, 'INSERT') then 'authenticated:INSERT' end,
+                           case when has_column_privilege('authenticated', att.attrelid, att.attnum, 'UPDATE') then 'authenticated:UPDATE' end), ''), 'fermee')
+                         from pg_attribute att
+                         where att.attrelid = to_regclass('public.${table}') and att.attname = '${colonne}'
+                           and not att.attisdropped), 'absente')
+      `);
+      assert(
+        `T21 — \`${table}.${colonne}\` n'est écrite par aucun client`,
+        etat === 'fermee',
+        etat === 'absente'
+          ? 'colonne absente : la migration qui la crée n\'est pas appliquée.'
+          : `écrite par : ${etat}\n       → ${raison}. Retire le droit de table, redonne les seules colonnes listées.`,
+      );
+    }
+  }
 }
 
 function controlerFonctionsServeur(query, assert) {
