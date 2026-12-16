@@ -29,7 +29,9 @@
 --                        user_create_personal_wods / user_update_own_personal_wods).
 --                        Tout autre cas : rien.
 --       famille genere : generated_wod_scores (completed_at non nul),
---                        strength_sessions de source 'generated', et le WOD
+--                        strength_sessions de source 'generated' (dans les
+--                        deux cas, seulement si le WOD généré appartient à
+--                        l'athlète, generated_wods.user_id ; sinon rien), et le WOD
 --                        perso qui est la copie d'un WOD généré du même athlète
 --                        (lien lu par la base dans generated_wods.wod_json,
 --                        box_wod_id ou box_wod_ids) : la copie et l'original
@@ -405,7 +407,9 @@ BEGIN
       SELECT c.famille, c.cle INTO v_famille, v_cle FROM internal.cle_seance_whiteboard(NEW.member_id, NEW.wod_id) c;
     ELSIF TG_TABLE_NAME = 'generated_wod_scores' THEN
       v_athlete := NEW.user_id;
-      IF NEW.completed_at IS NOT NULL THEN
+      -- Seulement le WOD généré de l'athlète lui-même.
+      IF NEW.completed_at IS NOT NULL
+         AND EXISTS (SELECT 1 FROM public.generated_wods gw WHERE gw.id = NEW.wod_id AND gw.user_id = NEW.user_id) THEN
         v_famille := 'genere';
         v_cle := NEW.wod_id;
       END IF;
@@ -419,8 +423,11 @@ BEGIN
       IF NEW.source_type = 'whiteboard' THEN
         SELECT c.famille, c.cle INTO v_famille, v_cle FROM internal.cle_seance_whiteboard(NEW.user_id, NEW.source_id) c;
       ELSIF NEW.source_type = 'generated' THEN
-        v_famille := 'genere';
-        v_cle := NEW.source_id;
+        -- Seulement le WOD généré de l'athlète lui-même ; sinon rien.
+        IF EXISTS (SELECT 1 FROM public.generated_wods gw WHERE gw.id = NEW.source_id AND gw.user_id = NEW.user_id) THEN
+          v_famille := 'genere';
+          v_cle := NEW.source_id;
+        END IF;
       ELSE
         v_famille := 'muscu';
         v_cle := NEW.id;

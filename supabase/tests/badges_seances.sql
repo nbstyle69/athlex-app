@@ -25,7 +25,8 @@
 --   S1  chaque source compte (wod_scores y compris 'done', generated_wod_scores,
 --       strength_sessions validées, wod_completions), sous la bonne famille ;
 --       musculation non validée, score généré sans completed_at, wod_scores
---       sans wod_id : rien ;
+--       sans wod_id, score ou musculation 'generated' sur le WOD généré d'un
+--       autre athlète : rien ;
 --   S2  dédoublonnage : « réalisé » puis score → 1 séance ; musculation du
 --       Whiteboard avec sa ligne wod_scores → 1 ; musculation générée avec son
 --       score → 1 ;
@@ -372,6 +373,7 @@ END $$;
 
 -- ── S1 · chaque source, sa famille ; ce qui ne compte pas ───────────────────
 DO $$
+DECLARE g uuid;
 BEGIN
   PERFORM pg_temp.score('03', NULL, 'done');                 -- wod_scores 'done' → box
   PERFORM pg_temp.attendu('S1 done', pg_temp.registre('03'), 'box:1');
@@ -390,6 +392,14 @@ BEGIN
   INSERT INTO public.wod_scores (wod_id, member_id, box_id, score_type, score_value)
   VALUES (NULL, pg_temp.u('03'), '00000000-0000-4000-b702-00000000000a', 'time', 100);  -- sans wod_id
   PERFORM pg_temp.attendu('S1 rien de plus', pg_temp.registre('03'), 'box:3,genere:2,muscu:1');
+  -- WOD généré d'un autre athlète (…05) : ni son score, ni une musculation qui le cite.
+  g := pg_temp.genere('05', false);
+  INSERT INTO public.generated_wod_scores (wod_id, user_id, score_type, score_value, completed_at)
+  VALUES (g, pg_temp.u('03'), 'weight', 100, now());
+  PERFORM pg_temp.attendu('S1 score sur le WOD généré d''un autre', pg_temp.registre('03'), 'box:3,genere:2,muscu:1');
+  PERFORM pg_temp.muscu('03', 'generated', g, true);
+  PERFORM pg_temp.attendu('S1 musculation sur le WOD généré d''un autre', pg_temp.registre('03'), 'box:3,genere:2,muscu:1');
+  PERFORM pg_temp.attendu('S1 rien chez le propriétaire', pg_temp.registre('05'), '');
   PERFORM pg_temp.attendu('S1 badges', pg_temp.badges('03'), 'first_score,streak_1w');
   RAISE NOTICE 'S1 OK';
 END $$;

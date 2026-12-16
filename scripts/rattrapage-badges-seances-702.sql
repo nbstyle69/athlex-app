@@ -10,9 +10,11 @@
 --      membre tout statut ou gérant ; WOD perso : créé par l'athlète ; copie
 --      d'un WOD généré : clé du WOD généré), famille genere pour
 --      generated_wod_scores (completed_at non nul) et la musculation
---      générée, famille muscu pour la musculation sans WOD. Ne sont pas
+--      générée (seulement si le WOD généré est celui de l'athlète),
+--      famille muscu pour la musculation sans WOD. Ne sont pas
 --      versés : wod_scores sans wod_id, WOD d'une box quittée ou étrangère,
---      WOD supprimé, WOD perso d'un autre, ligne sans date ou sans profil.
+--      WOD supprimé, WOD perso d'un autre, WOD généré d'un autre
+--      ou absent, ligne sans date ou sans profil.
 --      Une clé déjà au registre garde la plus ancienne des deux dates. C'est
 --      le seul endroit où des dates écrites par le client sont reprises ;
 --   2. pose first_score et les streak_* dont la condition est remplie
@@ -84,7 +86,7 @@ END $garde$;
 -- l'exécution (pas de table temporaire : interdite en lecture seule).
 -- lignes : une ligne par ligne source (athlète, famille, clé, date, source) ;
 -- clé vide = hors règle.
-\set lignes 'SELECT s.member_id AS athlete_id, c.famille, c.cle, s.submitted_at AS t, ''wod_scores'' AS source FROM public.wod_scores s LEFT JOIN LATERAL internal.cle_seance_whiteboard(s.member_id, s.wod_id) c ON true WHERE s.member_id IS NOT NULL UNION ALL SELECT w.member_id, c.famille, c.cle, w.completed_at, ''wod_completions'' FROM public.wod_completions w LEFT JOIN LATERAL internal.cle_seance_whiteboard(w.member_id, w.wod_id) c ON true UNION ALL SELECT g.user_id, ''genere'', g.wod_id, g.completed_at, ''generated_wod_scores'' FROM public.generated_wod_scores g WHERE g.completed_at IS NOT NULL UNION ALL SELECT m.user_id, CASE m.source_type WHEN ''whiteboard'' THEN c.famille WHEN ''generated'' THEN ''genere'' ELSE ''muscu'' END, CASE m.source_type WHEN ''whiteboard'' THEN c.cle WHEN ''generated'' THEN m.source_id ELSE m.id END, coalesce(m.first_validated_at, m.validated_at), ''strength_sessions'' FROM public.strength_sessions m LEFT JOIN LATERAL internal.cle_seance_whiteboard(m.user_id, m.source_id) c ON m.source_type = ''whiteboard'' WHERE coalesce(m.first_validated_at, m.validated_at) IS NOT NULL'
+\set lignes 'SELECT s.member_id AS athlete_id, c.famille, c.cle, s.submitted_at AS t, ''wod_scores'' AS source FROM public.wod_scores s LEFT JOIN LATERAL internal.cle_seance_whiteboard(s.member_id, s.wod_id) c ON true WHERE s.member_id IS NOT NULL UNION ALL SELECT w.member_id, c.famille, c.cle, w.completed_at, ''wod_completions'' FROM public.wod_completions w LEFT JOIN LATERAL internal.cle_seance_whiteboard(w.member_id, w.wod_id) c ON true UNION ALL SELECT g.user_id, ''genere'', CASE WHEN EXISTS (SELECT 1 FROM public.generated_wods gw WHERE gw.id = g.wod_id AND gw.user_id = g.user_id) THEN g.wod_id END, g.completed_at, ''generated_wod_scores'' FROM public.generated_wod_scores g WHERE g.completed_at IS NOT NULL UNION ALL SELECT m.user_id, CASE m.source_type WHEN ''whiteboard'' THEN c.famille WHEN ''generated'' THEN ''genere'' ELSE ''muscu'' END, CASE m.source_type WHEN ''whiteboard'' THEN c.cle WHEN ''generated'' THEN (SELECT gw.id FROM public.generated_wods gw WHERE gw.id = m.source_id AND gw.user_id = m.user_id) ELSE m.id END, coalesce(m.first_validated_at, m.validated_at), ''strength_sessions'' FROM public.strength_sessions m LEFT JOIN LATERAL internal.cle_seance_whiteboard(m.user_id, m.source_id) c ON m.source_type = ''whiteboard'' WHERE coalesce(m.first_validated_at, m.validated_at) IS NOT NULL'
 -- historique : une ligne par séance versable, datée de sa plus ancienne ligne.
 \set historique 'SELECT l.athlete_id, l.famille, l.cle, min(l.t) AS comptee_le FROM (' :lignes ') l WHERE l.cle IS NOT NULL AND l.t IS NOT NULL AND EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = l.athlete_id) GROUP BY 1, 2, 3'
 
@@ -96,6 +98,20 @@ SELECT source,
        count(*) FILTER (WHERE cle IS NOT NULL AND NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = l.athlete_id)) AS sans_profil,
        count(*) AS lignes
   FROM l GROUP BY 1 ORDER BY 1;
+
+\echo '== Lignes genere écartées : WOD généré d''un autre athlète ou absent (agrégé) =='
+SELECT 'generated_wod_scores' AS source,
+       count(*) FILTER (WHERE gw.id IS NOT NULL) AS wod_genere_d_un_autre,
+       count(*) FILTER (WHERE gw.id IS NULL) AS wod_genere_absent
+  FROM public.generated_wod_scores g LEFT JOIN public.generated_wods gw ON gw.id = g.wod_id
+ WHERE g.completed_at IS NOT NULL AND gw.user_id IS DISTINCT FROM g.user_id
+UNION ALL
+SELECT 'strength_sessions',
+       count(*) FILTER (WHERE gw.id IS NOT NULL),
+       count(*) FILTER (WHERE gw.id IS NULL)
+  FROM public.strength_sessions m LEFT JOIN public.generated_wods gw ON gw.id = m.source_id
+ WHERE m.source_type = 'generated' AND coalesce(m.first_validated_at, m.validated_at) IS NOT NULL
+   AND gw.user_id IS DISTINCT FROM m.user_id;
 
 \echo '== Séances à verser au registre, par famille (agrégé) =='
 WITH h AS (:historique)
