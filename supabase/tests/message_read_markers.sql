@@ -4,6 +4,7 @@
 --
 -- Rejoué par `scripts/db-replay.sh`, donc par la CI sur chaque PR.
 -- Box B1 : gérant O, adhérents M et N. X n'est membre d'aucune box.
+-- Box B2 : gérant principal G (boxes.owner_id), sans aucune ligne box_members.
 --   D0  droits figés : anon rien, authenticated SELECT seul sur la table ;
 --       fonction SECURITY DEFINER, search_path fixé, EXECUTE à authenticated
 --       seul ;
@@ -14,6 +15,8 @@
 --   C5  la RPC est refusée sans session, et à anon ;
 --   C6  la valeur ne recule jamais ; une première lecture prend l'heure du
 --       serveur ;
+--   C7  le gérant principal sans ligne box_members marque sa box, pas une
+--       autre ;
 --   M   mutations : chaque contrôle échoue quand on retire ce qu'il prouve ;
 --   R   retour arrière : table et fonction retirées, rien d'autre.
 -- Tout est joué dans une transaction annulée : rien ne subsiste.
@@ -27,14 +30,15 @@ BEGIN;
 CREATE FUNCTION pg_temp.u(c text, n int) RETURNS uuid LANGUAGE sql IMMUTABLE AS
   $$ SELECT ('00000000-0000-4000-' || c || '-' || lpad(n::text, 12, '0'))::uuid $$;
 
--- O 1, M 2, N 3, X 4.
-INSERT INTO auth.users (id) SELECT pg_temp.u('a176', n) FROM generate_series(1, 4) n;
+-- O 1, M 2, N 3, X 4, G 5.
+INSERT INTO auth.users (id) SELECT pg_temp.u('a176', n) FROM generate_series(1, 5) n;
 INSERT INTO public.profiles (id, email, username, role)
 SELECT pg_temp.u('a176', n), 'ml-' || n || '@test.invalid', 'ml_' || n,
-       CASE n WHEN 1 THEN 'box_owner' ELSE 'member' END
-  FROM generate_series(1, 4) n;
+       CASE WHEN n IN (1, 5) THEN 'box_owner' ELSE 'member' END
+  FROM generate_series(1, 5) n;
 INSERT INTO public.boxes (id, name, invite_code, owner_id) VALUES
-  (pg_temp.u('b176', 1), 'Box ML1', 'ML176A', pg_temp.u('a176', 1));
+  (pg_temp.u('b176', 1), 'Box ML1', 'ML176A', pg_temp.u('a176', 1)),
+  (pg_temp.u('b176', 2), 'Box ML2', 'ML176B', pg_temp.u('a176', 5));
 INSERT INTO public.box_members (box_id, member_id, role, status) VALUES
   (pg_temp.u('b176', 1), pg_temp.u('a176', 1), 'owner',  'active'),
   (pg_temp.u('b176', 1), pg_temp.u('a176', 2), 'member', 'active'),
@@ -112,6 +116,16 @@ BEGIN
                   now()::text));
 END $$;
 
+CREATE FUNCTION pg_temp.c7() RETURNS text LANGUAGE sql AS $$
+  SELECT coalesce(
+    CASE WHEN EXISTS (SELECT 1 FROM public.box_members WHERE member_id = pg_temp.u('a176', 5))
+         THEN 'G a une ligne box_members : le cas n''est plus celui du gérant sans ligne' END,
+    pg_temp.ecart(pg_temp.faire('SELECT public.mark_messages_seen(''' || pg_temp.u('b176', 2) || ''')::text', 'authenticated', 5),
+                  now()::text),
+    pg_temp.ecart(pg_temp.faire('SELECT count(*) FROM public.message_read_markers', 'authenticated', 5), '1'),
+    pg_temp.ecart(pg_temp.faire('SELECT public.mark_messages_seen(''' || pg_temp.u('b176', 1) || ''')', 'authenticated', 5),
+                  '42501: MESSAGES_LUS_NON_MEMBRE')) $$;
+
 CREATE FUNCTION pg_temp.tenir(p_cas text, p_ecart text) RETURNS void LANGUAGE plpgsql AS $$
 BEGIN
   IF p_ecart IS NOT NULL THEN RAISE EXCEPTION '% : %', p_cas, p_ecart; END IF;
@@ -160,6 +174,7 @@ SELECT pg_temp.tenir('C3 écriture directe refusée', pg_temp.c3());
 SELECT pg_temp.tenir('C4 RPC refusée au non-membre', pg_temp.c4());
 SELECT pg_temp.tenir('C5 RPC refusée sans session et à anon', pg_temp.c5());
 SELECT pg_temp.tenir('C6 valeur jamais reculée, heure du serveur', pg_temp.c6());
+SELECT pg_temp.tenir('C7 gérant principal sans ligne box_members', pg_temp.c7());
 ROLLBACK TO SAVEPOINT avant_controles;
 
 -- ── M : mutations ───────────────────────────────────────────────────────────
@@ -180,8 +195,18 @@ SELECT pg_temp.tomber('C3 écriture directe ouverte', pg_temp.c3());
 ROLLBACK TO SAVEPOINT m;
 
 SAVEPOINT m;
-SELECT pg_temp.muter('public.mark_messages_seen(uuid)', 'AND member_id = v_user) THEN', 'AND member_id = v_user) AND false THEN');
+SELECT pg_temp.muter('public.mark_messages_seen(uuid)', 'AND member_id = v_user)', 'AND member_id = v_user OR true)');
 SELECT pg_temp.tomber('C4 sans la garde d''appartenance', pg_temp.c4());
+ROLLBACK TO SAVEPOINT m;
+
+SAVEPOINT m;
+SELECT pg_temp.muter('public.mark_messages_seen(uuid)', 'AND owner_id = v_user)', 'AND false)');
+SELECT pg_temp.tomber('C7 branche owner_id retirée', pg_temp.c7());
+ROLLBACK TO SAVEPOINT m;
+
+SAVEPOINT m;
+SELECT pg_temp.muter('public.mark_messages_seen(uuid)', 'AND owner_id = v_user)', 'AND owner_id IS NOT NULL)');
+SELECT pg_temp.tomber('C7 branche owner_id sans l''appelant', pg_temp.c7());
 ROLLBACK TO SAVEPOINT m;
 
 SAVEPOINT m;

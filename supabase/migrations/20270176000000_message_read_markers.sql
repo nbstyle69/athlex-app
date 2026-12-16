@@ -16,7 +16,9 @@
 --      d'écriture ; `authenticated` n'a que SELECT, `anon` rien ;
 --   3. `public.mark_messages_seen(p_box_id)` : seule voie d'écriture. SECURITY
 --      DEFINER, bornée à auth.uid(), refusée sans session
---      (MESSAGES_LUS_SANS_SESSION) ou sans adhésion à la box
+--      (MESSAGES_LUS_SANS_SESSION), ou si l'appelant n'a ni ligne box_members
+--      pour la box (quel que soit son status) ni n'en est le gérant principal
+--      (boxes.owner_id, qui n'a pas toujours de ligne box_members)
 --      (MESSAGES_LUS_NON_MEMBRE) ; écrit l'heure du serveur, jamais celle du
 --      téléphone, et ne recule jamais (GREATEST) ; rend la valeur gardée.
 --      EXECUTE à authenticated seulement.
@@ -64,8 +66,12 @@ BEGIN
   IF v_user IS NULL THEN
     RAISE EXCEPTION 'MESSAGES_LUS_SANS_SESSION' USING ERRCODE = '42501';
   END IF;
+  -- Membre (toute ligne, quel que soit son status) ou gérant principal, qui
+  -- est reconnu par boxes.owner_id et n'a pas toujours de ligne box_members.
   IF NOT EXISTS (SELECT 1 FROM public.box_members
-                  WHERE box_id = p_box_id AND member_id = v_user) THEN
+                  WHERE box_id = p_box_id AND member_id = v_user)
+     AND NOT EXISTS (SELECT 1 FROM public.boxes
+                      WHERE id = p_box_id AND owner_id = v_user) THEN
     RAISE EXCEPTION 'MESSAGES_LUS_NON_MEMBRE' USING ERRCODE = '42501';
   END IF;
 
