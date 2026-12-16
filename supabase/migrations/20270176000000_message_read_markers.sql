@@ -1,7 +1,19 @@
 -- ═════════════════════════════════════════════════════════════════════════════
 -- Dernière lecture des messages de la box, gardée en base (athlex-app #703, PR 1)
 --
--- Appliquée en prod : non.
+-- Appliquée en prod : OUI, le 16/12/2026 à 15:54:32 UTC, avec PGCLIENTENCODING=UTF8,
+-- en une transaction (psql -X -1, ON_ERROR_STOP), ce fichier seul, sur feu vert
+-- écrit de Nab. Dump des schémas public et internal avec droits
+-- db-dumps/2026-12-16/athlex-prod-public-internal-20261216T155340Z.dump,
+-- sha256 30b6400fb93bc941d1902cdcf46ffbd59b2f298b102e7b4a1cf8cd12b5e6e764
+-- relu depuis le bucket, 145 TABLE DATA, 525 ACL, 348 POLICY ; précontrôle en
+-- lecture seule : table et fonction absentes, 20270175 présente, 20270177
+-- absente, box_members.member_id et boxes.owner_id présentes ; après : RLS
+-- active, une règle, authenticated SELECT seul, EXECUTE à authenticated seul
+-- (anon non), md5 de la fonction 2d7b75de… ; audit grants-prod 50/50 (T10 avec
+-- la nouvelle table) ; test réel en transaction annulée (sans session refusé,
+-- membre fictif qui marque et lit sa ligne, pas de recul, gérant principal sans
+-- ligne box_members accepté), aucune trace.
 --
 -- Constat : l'écran Messages note la dernière ouverture dans AsyncStorage
 -- (`lastSeenMessages_<user>_<box>`, src/lib/unreadMessages.ts). Ces clés sont
