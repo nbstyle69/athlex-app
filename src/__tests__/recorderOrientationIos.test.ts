@@ -100,7 +100,8 @@ describe('RealtimeRecorderModule.swift — orientation du fichier (#691 PR C)', 
 
   it('journal activable, éteint par défaut, avec type, format, ratios, angles, première image et encodeur', () => {
     expect(src).toContain('static var orientationDebugLog = false');
-    expect(src).toMatch(/static func debugLog\([\s\S]*?guard orientationDebugLog else \{ return \}\s*NSLog\("\[RealtimeRecorder\]\[orientation\] %@"/);
+    // #697 : le journal d'orientation passe par le journal unique du module (RecorderLog, niveau info).
+    expect(src).toMatch(/static func debugLog\([\s\S]*?guard orientationDebugLog else \{ return \}\s*let text = message\(\)\s*RecorderLog\.log\(\.info, "\[orientation\] /);
     expect(src).toContain('RecorderEngine.orientationDebugLog = options["orientationDebug"] as? Bool ?? false');
     expect(ts).toMatch(/orientationDebug\?: boolean;/);
     for (const field of ['type=\\(camera.deviceType.rawValue)', 'format=\\(dims.width)x\\(dims.height)', 'supported=[',
@@ -169,7 +170,8 @@ describe('Center Stage coupé pour un cadre fixe (#691 PR C)', () => {
     expect(src.match(/AVCaptureDevice\.isCenterStageEnabled =/g)?.length).toBe(1);
   });
   it('une exception devient une ligne de journal, jamais un échec de session', () => {
-    expect(cs).toMatch(/\) \{\s*NSLog\("\[RealtimeRecorder\] Center Stage not disabled: %@ — %@"/);
+    // #697 : erreur → journal unique, niveau error (toujours écrit).
+    expect(cs).toMatch(/\) \{\s*RecorderLog\.log\(\.error, "Center Stage not disabled: /);
     expect(cs).not.toMatch(/return sessionError|throw /);
   });
   it('appelé à chaque construction de session, une fois l’appareil configuré', () => {

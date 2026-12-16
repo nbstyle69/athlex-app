@@ -3,6 +3,22 @@ import AVFoundation
 import CoreImage
 import UIKit
 
+// MARK: - Journal (#697)
+
+/// The module's only output. Errors (caught exception, session / recording /
+/// finalization / audio configuration failure) always go to NSLog, so they reach
+/// the device log in a store build; information only when the diagnostic switch
+/// is on (`orientationDebug` option of startRecording, same as the orientation
+/// journal). No personal data, never a full file path (file name only).
+enum RecorderLog {
+  enum Level { case error, info }
+
+  static func log(_ level: Level, _ message: @autoclosure () -> String) {
+    guard level == .error || RecorderEngine.orientationDebugLog else { return }
+    NSLog("[RealtimeRecorder] %@", message())
+  }
+}
+
 // MARK: - Shared engine (singleton that owns the capture session)
 
 final class RecorderEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, AVCaptureAudioDataOutputSampleBufferDelegate {
@@ -29,7 +45,10 @@ final class RecorderEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
   var currentFacing: AVCaptureDevice.Position = .back
   /// Derived from the rotation actually applied to the video output (see
   /// `refreshOutputGeometry`), never from `UIDeviceOrientation` alone.
-  private(set) var isLandscape = false
+  /// Orientation compared with the screen's `isLandscape` prop (#697): the
+  /// wanted orientation, no longer a format + angle prediction (always wrong on
+  /// a square-sensor format, which triggered a useless session rebuild).
+  var isLandscape: Bool { targetLandscape }
   private var currentDevice: AVCaptureDevice?
   /// Legacy path only (iOS < 17). Unverified: no device below iOS 17 in the fleet.
   private var currentDeviceOrientation: UIDeviceOrientation = .portrait
@@ -50,7 +69,8 @@ final class RecorderEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
 
   static func debugLog(_ message: @autoclosure () -> String) {
     guard orientationDebugLog else { return }
-    NSLog("[RealtimeRecorder][orientation] %@", message())
+    let text = message()
+    RecorderLog.log(.info, "[orientation] \(text)")
   }
 
   /// Wanted file orientation (#691): phone held in portrait → 1080×1920, in
@@ -196,16 +216,16 @@ final class RecorderEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
     }
   }
 
-  /// Derives `isLandscape` from the native format dimensions rotated by the
-  /// angle really applied to the output connection, so the writer's
-  /// 1080×1920 / 1920×1080 always matches the buffers it receives. captureQueue.
+  /// Journal only (#697): native format dimensions rotated by the angle really
+  /// applied to the output connection. Nothing reads it any more — the writer
+  /// takes its geometry from the first buffer (#691) and the prop comparison
+  /// uses the wanted orientation. captureQueue.
   private func refreshOutputGeometry(appliedAngle: CGFloat) {
-    guard let device = currentDevice else { return }
+    guard RecorderEngine.orientationDebugLog, let device = currentDevice else { return }
     let dims = CMVideoFormatDescriptionGetDimensions(device.activeFormat.formatDescription)
     let quarterTurn = Int(appliedAngle.rounded()) % 180 != 0
     let outW = quarterTurn ? Int(dims.height) : Int(dims.width)
     let outH = quarterTurn ? Int(dims.width)  : Int(dims.height)
-    isLandscape = outW > outH
     if RecorderEngine.orientationDebugLog {
       RecorderEngine.debugLog("native=\(dims.width)x\(dims.height) applied=\(appliedAngle) → output=\(outW)x\(outH)")
     }
@@ -219,7 +239,6 @@ final class RecorderEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
     if let conn = videoOutput?.connection(with: .video), conn.isVideoOrientationSupported {
       conn.videoOrientation = avOrientation
     }
-    isLandscape = currentDeviceOrientation.isLandscape
     DispatchQueue.main.async { [weak self] in
       guard let conn = self?.hostView?.currentPreviewLayer?.connection, conn.isVideoOrientationSupported else { return }
       conn.videoOrientation = avOrientation
@@ -248,7 +267,7 @@ final class RecorderEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
     captureQueue.async { [weak self] in
       guard let self = self else { return }
       let error = self.buildAndStartSession(withMic: self.micEnabled && (forRecording || self.isRecording))
-      if let error = error { print("[RealtimeRecorder] Session setup failed: \(error.localizedDescription)") }
+      if let error = error { RecorderLog.log(.error, "Session setup failed: \(error.localizedDescription)") }
       completion?(error)
     }
   }
@@ -278,7 +297,7 @@ final class RecorderEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
       videoOutput = nil
       audioOutput = nil
       if existing.isRunning, let raised = RTRCatchException({ existing.stopRunning() }) {
-        print("[RealtimeRecorder] stopRunning raised \(raised.name.rawValue): \(raised.reason ?? "")")
+        RecorderLog.log(.error, "stopRunning raised \(raised.name.rawValue): \(raised.reason ?? "")")
       }
     }
 
@@ -289,15 +308,15 @@ final class RecorderEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
         try audioSession.setCategory(.playAndRecord, mode: .videoRecording, options: [.defaultToSpeaker, .allowBluetooth, .mixWithOthers])
         try audioSession.setActive(true, options: .notifyOthersOnDeactivation)
         try audioSession.overrideOutputAudioPort(.speaker)
-        print("[RealtimeRecorder] Audio session configured (videoRecording mode)")
+        RecorderLog.log(.info, "Audio session configured (videoRecording mode)")
       } else {
         // Mic off: playback only, no input route (no orange mic indicator).
         try audioSession.setCategory(.playback, mode: .default, options: [.mixWithOthers])
         try audioSession.setActive(true, options: .notifyOthersOnDeactivation)
-        print("[RealtimeRecorder] Audio session configured (playback only, mic off)")
+        RecorderLog.log(.info, "Audio session configured (playback only, mic off)")
       }
     } catch {
-      print("[RealtimeRecorder] Audio session config error: \(error)")
+      RecorderLog.log(.error, "Audio session config error: \(error)")
     }
 
     guard let defaultCamera = findCamera(position: currentFacing) else {
@@ -423,7 +442,7 @@ final class RecorderEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
       captureSession = nil; videoOutput = nil; audioOutput = nil
       return sessionError("startRunning", raised: raised)
     }
-    print("[RealtimeRecorder] Session started, facing: \(currentFacing == .back ? "back" : "front"), landscape: \(isLandscape)")
+    RecorderLog.log(.info, "Session started, facing: \(currentFacing == .back ? "back" : "front"), landscape: \(isLandscape)")
 
     DispatchQueue.main.async { [weak self] in
       self?.hostView?.markReady()
@@ -448,7 +467,7 @@ final class RecorderEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
         self.stoppedByRelease = true
         self.stopRecording { result in
           if case .failure(let error) = result {
-            print("[RealtimeRecorder] stop on release failed: \(error.localizedDescription)")
+            RecorderLog.log(.error, "stop on release failed: \(error.localizedDescription)")
           }
         }
       }
@@ -460,7 +479,7 @@ final class RecorderEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
           session.outputs.forEach { session.removeOutput($0) }
           session.commitConfiguration()
         }) {
-          print("[RealtimeRecorder] release raised \(raised.name.rawValue): \(raised.reason ?? "")")
+          RecorderLog.log(.error, "release raised \(raised.name.rawValue): \(raised.reason ?? "")")
         }
       }
       self.captureSession = nil
@@ -479,9 +498,9 @@ final class RecorderEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
       do {
         try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [.mixWithOthers])
       } catch {
-        print("[RealtimeRecorder] Audio session release error: \(error)")
+        RecorderLog.log(.error, "Audio session release error: \(error)")
       }
-      print("[RealtimeRecorder] Session released")
+      RecorderLog.log(.info, "Session released")
     }
   }
 
@@ -526,7 +545,7 @@ final class RecorderEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
       UIApplication.shared.isIdleTimerDisabled = true
     }
 
-    print("[RealtimeRecorder] Recording started → \(url.lastPathComponent)")
+    RecorderLog.log(.info, "Recording started → \(url.lastPathComponent)")
   }
 
   /// First video buffer of the recording (captureQueue): the encoder takes the
@@ -634,30 +653,72 @@ final class RecorderEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
       UIApplication.shared.isIdleTimerDisabled = false
     }
 
-    print("[RealtimeRecorder] Stopping recording...")
+    RecorderLog.log(.info, "Stopping recording...")
+
+    // This stop's writer, inputs and file, kept locally (#697): a recording
+    // started again before this one is finalized gets new ones, which the
+    // completion below must neither finish, read nor clear.
+    let writer = assetWriter
+    let videoInput = videoWriterInput
+    let audioInput = audioWriterInput
+    let url = outputURL
 
     writerQueue.async { [weak self] in
       guard let self = self else { return }
-      self.videoWriterInput?.markAsFinished()
-      self.audioWriterInput?.markAsFinished()
-
-      self.assetWriter?.finishWriting {
-        let status = self.assetWriter?.status ?? .unknown
-        if status == .completed, let path = self.outputURL?.absoluteString {
-          print("[RealtimeRecorder] Recording saved: \(path)")
-          completion(.success(path))
-        } else {
-          let errMsg = self.assetWriter?.error?.localizedDescription ?? "Unknown error"
-          print("[RealtimeRecorder] Recording failed: \(errMsg)")
-          completion(.failure(NSError(domain: "RealtimeRecorder", code: 2, userInfo: [NSLocalizedDescriptionKey: errMsg])))
+      guard let writer = writer else {
+        completion(.failure(NSError(domain: "RealtimeRecorder", code: 2, userInfo: [NSLocalizedDescriptionKey: "No writer"])))
+        return
+      }
+      // One answer to JS, then the same cleanup whatever the outcome.
+      let finish: (Result<String, Error>) -> Void = { result in
+        completion(result)
+        // Cleared only if they still belong to this recording.
+        if self.assetWriter === writer {
+          self.assetWriter = nil
+          self.videoWriterInput = nil
+          self.audioWriterInput = nil
+          self.pixelBufferAdaptor = nil
         }
-
-        self.assetWriter = nil
-        self.videoWriterInput = nil
-        self.audioWriterInput = nil
-        self.pixelBufferAdaptor = nil
-        // File finalized: the mic can go (#695).
+        // File finalized (or none to finalize): the mic can go (#695). A recording
+        // started again meanwhile keeps it: `dropMicAfterRecording` does nothing
+        // while `isRecording`.
         self.dropMicAfterRecording()
+      }
+      let fail: (String) -> Void = { message in
+        RecorderLog.log(.error, "Recording failed: \(message)")
+        finish(.failure(NSError(domain: "RealtimeRecorder", code: 2, userInfo: [NSLocalizedDescriptionKey: message])))
+      }
+
+      // Only a writer that is writing is finalized (#697). The writer starts on the
+      // first video buffer (#691): a stop before it (camera interrupted, session
+      // failure, immediate stop) finds it never started — no file to finalize.
+      switch writer.status {
+      case .writing:
+        break
+      case .unknown:
+        fail("No frames recorded")
+        return
+      default: // .failed, .cancelled (.completed: never finished twice)
+        fail(writer.error?.localizedDescription ?? "Writer not writing (status \(writer.status.rawValue))")
+        return
+      }
+
+      // Apple documents no exception for these calls but no precondition either:
+      // a raised Objective-C exception becomes a failure sent to JS and an error
+      // line, never a crash.
+      if let raised = RTRCatchException({
+        videoInput?.markAsFinished()
+        audioInput?.markAsFinished()
+        writer.finishWriting {
+          if writer.status == .completed, let path = url?.absoluteString {
+            RecorderLog.log(.info, "Recording saved: \(url?.lastPathComponent ?? "?")")
+            finish(.success(path))
+          } else {
+            fail(writer.error?.localizedDescription ?? "Unknown error")
+          }
+        }
+      }) {
+        fail("finishWriting raised \(raised.name.rawValue): \(raised.reason ?? "")")
       }
     }
   }
@@ -674,7 +735,7 @@ final class RecorderEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
       guard let self = self, !self.isRecording, let session = self.captureSession,
             session.inputs.contains(where: { ($0 as? AVCaptureDeviceInput)?.device.hasMediaType(.audio) == true }) else { return }
       if let error = self.buildAndStartSession(withMic: false) {
-        print("[RealtimeRecorder] Rebuild without mic failed: \(error.localizedDescription)")
+        RecorderLog.log(.error, "Rebuild without mic failed: \(error.localizedDescription)")
       }
     }
   }
@@ -696,7 +757,7 @@ final class RecorderEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
         writer.startSession(atSourceTime: timestamp)
         synthStartTime = timestamp
         isSessionStarted = true
-        print("[RealtimeRecorder] Writer session started at \(timestamp.seconds)s")
+        RecorderLog.log(.info, "Writer session started at \(timestamp.seconds)s")
       }
     }
 
@@ -747,7 +808,7 @@ final class RecorderEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
     for (type, path) in files {
       let url = path.hasPrefix("file://") ? (URL(string: path) ?? URL(fileURLWithPath: path)) : URL(fileURLWithPath: path)
       guard let data = try? Data(contentsOf: url), let decoded = BeepPcm.decodeWav(data) else {
-        print("[RealtimeRecorder] beep \(type) not loaded")
+        RecorderLog.log(.error, "beep \(type) not loaded")
         continue
       }
       out[type] = BeepPcm.normalize(BeepPcm.resample(decoded.1, from: decoded.0, to: 44100))
@@ -961,7 +1022,7 @@ final class RecorderEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
       AVCaptureDevice.centerStageControlMode = .app
       AVCaptureDevice.isCenterStageEnabled = false
     }) {
-      NSLog("[RealtimeRecorder] Center Stage not disabled: %@ — %@", raised.name.rawValue, raised.reason ?? "no reason")
+      RecorderLog.log(.error, "Center Stage not disabled: \(raised.name.rawValue) — \(raised.reason ?? "no reason")")
     }
     RecorderEngine.debugLog("centerStage before \(before) after mode=\(AVCaptureDevice.centerStageControlMode.rawValue) enabled=\(AVCaptureDevice.isCenterStageEnabled) active=\(camera.isCenterStageActive)")
   }
@@ -980,7 +1041,7 @@ final class RecorderEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
       device.setDynamicAspectRatio(ratio, completionHandler: nil)
       device.unlockForConfiguration()
     }) {
-      print("[RealtimeRecorder] setDynamicAspectRatio raised \(raised.name.rawValue): \(raised.reason ?? "")")
+      RecorderLog.log(.error, "setDynamicAspectRatio raised \(raised.name.rawValue): \(raised.reason ?? "")")
     }
     RecorderEngine.debugLog("\(logReason) dynamicAspectRatio=\(ratio.rawValue) wanted=\(targetLandscape ? "landscape" : "portrait")")
   }
@@ -1110,9 +1171,16 @@ public class RealtimeRecorderModule: Module {
       }
 
       Prop("isLandscape") { (view: RealtimeRecorderHostView, landscape: Bool) in
-        // Kept for API compatibility with the JS side; geometry now follows the
-        // rotation angle applied by iOS, so the JS hint only triggers a refresh.
-        if landscape != self.engine.isLandscape {
+        // Kept in the JS API. Compared with the wanted orientation (#697), read
+        // fresh here on main: the device orientation leads the interface rotation
+        // that changes this prop, and the engine already follows a rotation by
+        // itself (RotationCoordinator, dynamic ratio). Equal on every ordinary
+        // rotation → no rebuild; different only when the device orientation is
+        // not a valid interface one or disagrees (flat phone): one rebuild, and
+        // the prop changes again only with the next rotation → no loop.
+        let device = UIDevice.current.orientation
+        let wanted = device.isValidInterfaceOrientation ? device.isLandscape : self.engine.isLandscape
+        if landscape != wanted {
           self.engine.setupSession()
         }
       }

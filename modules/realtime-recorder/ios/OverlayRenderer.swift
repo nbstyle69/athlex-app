@@ -65,7 +65,7 @@ final class OverlayRenderer {
     guard let bundleURL = Bundle.main.url(forResource: bundleName, withExtension: "bundle"),
           let resBundle = Bundle(url: bundleURL),
           let fontURL = resBundle.url(forResource: "DS-Digital", withExtension: "ttf") else {
-      print("[OverlayRenderer] DS-Digital.ttf not found in resource bundle")
+      RecorderLog.log(.error, "OverlayRenderer: DS-Digital.ttf not found in resource bundle")
       return
     }
     var errorRef: Unmanaged<CFError>?
@@ -73,14 +73,14 @@ final class OverlayRenderer {
     if let err = errorRef?.takeRetainedValue() {
       let desc = CFErrorGetDomain(err) as String
       if !desc.contains("already registered") {
-        print("[OverlayRenderer] DS-Digital font registration error: \(err)")
+        RecorderLog.log(.error, "OverlayRenderer: DS-Digital font registration error: \(err)")
       }
     }
     // PostScript name for DS-Digital is "DS-Digital"
     if let font = UIFont(name: "DS-Digital", size: 48) {
       dsDigitalFont = font
     } else {
-      print("[OverlayRenderer] DS-Digital font not available after registration")
+      RecorderLog.log(.error, "OverlayRenderer: DS-Digital font not available after registration")
     }
   }
 
@@ -89,7 +89,7 @@ final class OverlayRenderer {
     guard let bundleURL = Bundle.main.url(forResource: bundleName, withExtension: "bundle"),
           let resBundle = Bundle(url: bundleURL),
           let fontURL = resBundle.url(forResource: "Oswald-Bold", withExtension: "ttf") else {
-      print("[OverlayRenderer] Oswald-Bold.ttf not found in resource bundle")
+      RecorderLog.log(.error, "OverlayRenderer: Oswald-Bold.ttf not found in resource bundle")
       return
     }
     var errorRef: Unmanaged<CFError>?
@@ -97,13 +97,13 @@ final class OverlayRenderer {
     if let err = errorRef?.takeRetainedValue() {
       let desc = CFErrorGetDomain(err) as String
       if !desc.contains("already registered") {
-        print("[OverlayRenderer] Oswald font registration error: \(err)")
+        RecorderLog.log(.error, "OverlayRenderer: Oswald font registration error: \(err)")
       }
     }
     if let font = UIFont(name: "Oswald-Bold", size: 40) {
       oswaldFont = font
     } else {
-      print("[OverlayRenderer] Oswald-Bold font not available after registration")
+      RecorderLog.log(.error, "OverlayRenderer: Oswald-Bold font not available after registration")
     }
   }
 
@@ -111,12 +111,12 @@ final class OverlayRenderer {
     guard let bundleURL = Bundle.main.url(forResource: "RealtimeRecorderResources", withExtension: "bundle"),
           let resBundle = Bundle(url: bundleURL),
           let fontURL = resBundle.url(forResource: file, withExtension: "ttf") else {
-      print("[OverlayRenderer] \(file).ttf not found in resource bundle")
+      RecorderLog.log(.error, "OverlayRenderer: \(file).ttf not found in resource bundle")
       return nil
     }
     CTFontManagerRegisterFontsForURL(fontURL as CFURL, .process, nil)
     let font = UIFont(name: postScriptName, size: 40)
-    if font == nil { print("[OverlayRenderer] \(postScriptName) not available after registration") }
+    if font == nil { RecorderLog.log(.error, "OverlayRenderer: \(postScriptName) not available after registration") }
     return font
   }
 
@@ -342,7 +342,7 @@ final class OverlayRenderer {
     let ink = CTLineGetBoundsWithOptions(ctLine("0123456789", font: font), .useGlyphPathBounds)
     if metricsUpTo < 0 {
       // OSWALD_MEDIUM: ascender 1193, descender -289, capHeight 810 (unitsPerEm 1000).
-      print("[OverlayRenderer] \(font.fontName) @1000: ascender \(font.ascender) descender \(font.descender) capHeight \(font.capHeight) leading \(font.leading)")
+      RecorderLog.log(.info, "OverlayRenderer: \(font.fontName) @1000: ascender \(font.ascender) descender \(font.descender) capHeight \(font.capHeight) leading \(font.leading)")
     }
     metrics = CountdownLayout.DigitMetrics(widestAdvanceEm: widest / 1000, inkHeightEm: ink.height / 1000,
                                            capHeightEm: font.capHeight / 1000)
