@@ -123,6 +123,7 @@ END $$;
 
 -- ── D0 : droits figés ───────────────────────────────────────────────────────
 DO $t$
+DECLARE v text;
 BEGIN
   IF (SELECT string_agg(r || ':' || p, ',' ORDER BY r, p)
         FROM unnest(array['anon', 'authenticated']) r,
@@ -133,11 +134,11 @@ BEGIN
      OR has_any_column_privilege('authenticated', 'public.message_read_markers', 'UPDATE') THEN
     RAISE EXCEPTION 'D0 : droits de table inattendus';
   END IF;
+  SELECT string_agg(policyname || '/' || cmd || '/' || array_to_string(roles, ',') || '/' || qual, ';') INTO v
+    FROM pg_policies WHERE schemaname = 'public' AND tablename = 'message_read_markers';
   IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.message_read_markers'::regclass)
-     OR (SELECT string_agg(policyname || '/' || cmd || '/' || array_to_string(roles, ',') || '/' || qual, ';')
-           FROM pg_policies WHERE schemaname = 'public' AND tablename = 'message_read_markers')
-        IS DISTINCT FROM 'message_read_markers_select_own/SELECT/authenticated/(user_id = auth.uid())' THEN
-    RAISE EXCEPTION 'D0 : RLS ou règle inattendue';
+     OR v IS DISTINCT FROM 'message_read_markers_select_own/SELECT/authenticated/(user_id = auth.uid())' THEN
+    RAISE EXCEPTION 'D0 : RLS ou règle inattendue : %', v;
   END IF;
   IF NOT (SELECT prosecdef AND proconfig = array['search_path=public, pg_temp']
             FROM pg_proc WHERE oid = 'public.mark_messages_seen(uuid)'::regprocedure)
