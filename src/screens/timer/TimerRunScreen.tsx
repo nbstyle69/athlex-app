@@ -29,6 +29,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { HomeStackParamList, SeqBlock } from '../../navigation';
 import { blockDurationSec } from '../../utils/wodToTimer';
 import { advance, advanceCountdown, blockDone, initBlock, type StepResult, type TimerConfig, type TimerState } from '../../lib/timerEngine';
+import { bgBeepSchedule } from '../../lib/bgBeepSchedule';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { appTimerThemeId, ensureContrast, inkOn, inkOnSecondary, TIMER_THEMES } from '../../theme/timerInk';
@@ -765,6 +766,7 @@ export default function TimerRunScreen() {
   const timerStartOffsetRef = useRef<number | null>(null);
   const timerStopOffsetRef = useRef<number | null>(null);
   const bgNotifIdsRef = useRef<string[]>([]);
+  const bgGenRef = useRef(0);
 
   useEffect(() => {
     if (!withTimestamp) return;
@@ -875,109 +877,39 @@ export default function TimerRunScreen() {
   }, []);
 
   function cancelBgBeeps() {
+    // Une planification en cours (asynchrone) s'arrête et annule ce qu'elle a déjà posé (#693).
+    bgGenRef.current += 1;
     bgNotifIdsRef.current.forEach(id => {
       Notifications.cancelScheduledNotificationAsync(id).catch(() => {});
     });
     bgNotifIdsRef.current = [];
   }
 
-  async function scheduleBgBeeps() {
+  /**
+   * Bips d'arrière-plan (notifications locales, chrono sans vidéo) : le calendrier
+   * vient de bgBeepSchedule (#693), tiré du moteur depuis l'état courant ; l'écran
+   * ne fait que planifier et annuler. `alreadyElapsedSec` : décompte dépassé hors
+   * de l'app (report), les bips déjà passés ne sont pas planifiés.
+   */
+  async function scheduleBgBeeps(alreadyElapsedSec = 0) {
     if (withCamera) return;
     cancelBgBeeps();
+    const gen = bgGenRef.current;
     const ids: string[] = [];
-
-    const add = async (sec: number) => {
-      if (sec < 1 || ids.length > 58) return;
+    bgNotifIdsRef.current = ids;
+    for (const sec of bgBeepSchedule(engineCfg(), readEngine(), alreadyElapsedSec)) {
       try {
         const id = await Notifications.scheduleNotificationAsync({
           content: { sound: 'default', data: { timerBeep: true } },
           trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: Math.round(sec), repeats: false, channelId: 'default' },
         });
+        if (gen !== bgGenRef.current) {
+          Notifications.cancelScheduledNotificationAsync(id).catch(() => {});
+          return;
+        }
         ids.push(id);
       } catch {}
-    };
-    const ticks = async (atSec: number) => {
-      await add(atSec - 3);
-      await add(atSec - 2);
-      await add(atSec - 1);
-    };
-
-    switch (timerType) {
-      case 'for-time':
-        if (maxTime > 0) { await ticks(maxTime); await add(maxTime); }
-        break;
-
-      case 'amrap':
-        await ticks(totalSeconds); await add(totalSeconds);
-        break;
-
-      case 'emom': {
-        for (let r = 1; r <= rounds && ids.length < 55; r++) {
-          const t = r * interval * 60;
-          await ticks(t); await add(t);
-        }
-        break;
-      }
-
-      case 'tabata': {
-        let t = 0;
-        for (let r = 1; r <= rounds && ids.length < 55; r++) {
-          t += workTime; await ticks(t); await add(t);
-          if (r < rounds) { t += restTime; await ticks(t); await add(t); }
-        }
-        break;
-      }
-
-      case 'splits': {
-        for (let r = 1; r <= rounds && ids.length < 55; r++) {
-          const t = r * workTime;
-          await ticks(t); await add(t);
-        }
-        break;
-      }
-
-      case 'ywyr':
-        // Durée dynamique (repos = travail accumulé) — impossible à pré-planifier.
-        // Le delta wall-clock garantit la précision à l'affichage.
-        break;
-
-      case 'libre': {
-        let blocks: SeqBlock[] = [];
-        try { blocks = JSON.parse(sequence); } catch {}
-        let cursor = 0;
-        for (const blk of blocks) {
-          if (ids.length > 55) break;
-          switch (blk.type) {
-            case 'amrap':
-            case 'for-time': {
-              const dur = Math.max(0, blockDurationSec(blk));
-              if (dur > 0) { cursor += dur; await ticks(cursor); await add(cursor); }
-              break;
-            }
-            case 'emom': {
-              const ivSec = blk.emomInterval === 0 ? (blk.emomCustomSec ?? 90) : blk.emomInterval * 60;
-              for (let r = 1; r <= blk.emomRounds && ids.length < 55; r++) {
-                cursor += ivSec; await ticks(cursor); await add(cursor);
-              }
-              break;
-            }
-            case 'tabata': {
-              for (let r = 1; r <= blk.tabRounds && ids.length < 55; r++) {
-                cursor += blk.workSec; await ticks(cursor); await add(cursor);
-                if (r < blk.tabRounds) { cursor += blk.restSec; await ticks(cursor); await add(cursor); }
-              }
-              break;
-            }
-            case 'ywyr': break; // dynamique
-            case 'split': break; // dynamique
-          }
-          if (blk.pauseSec > 0) cursor += blk.pauseSec;
-        }
-        break;
-      }
     }
-
-    bgNotifIdsRef.current = ids;
   }
 
   const { theme } = useTheme();
@@ -1374,13 +1306,17 @@ export default function TimerRunScreen() {
     sequenceElapsedRef.current = s.sequenceElapsed; setSequenceElapsed(s.sequenceElapsed);
     if (s.splitPos !== splitPosRef.current) { splitPosRef.current = s.splitPos; setSplitPos(s.splitPos); }
     if (r.shown !== undefined) setTimerVal(r.shown);
+    let blockStarted = false;
     for (const e of r.events) {
       if (e.kind === 'beep') playBeep(e.beep);
-      else if (e.kind === 'block') { setSplitExerciseStart(e.at); if (e.idx === 0) setSplitLog([]); }
+      else if (e.kind === 'block') { setSplitExerciseStart(e.at); if (e.idx === 0) setSplitLog([]); else blockStarted = true; }
       else if (e.kind === 'splitsRoundEnd') Vibration.vibrate([0, 350, 120, 350]);
       else if (e.kind === 'waiting') { clearTimer(); setPhase('splits-waiting'); }
       else stopAndSave(endAtMs);
     }
+    // Début réel d'un bloc pendant la séance (#693) : bips d'arrière-plan replanifiés
+    // depuis l'état courant (la suite d'un bloc de durée inconnue devient connue).
+    if (blockStarted && intervalRef.current) scheduleBgBeeps();
   }
   /** `secs` secondes de minuteur écoulées à `now` ; la fin est datée au temps théorique. */
   function runSeconds(secs: number, now: number) {
@@ -1441,7 +1377,7 @@ export default function TimerRunScreen() {
       const carry = runCarryMsRef.current;
       runCarryMsRef.current = 0;
       lastTickTimeRef.current = Date.now() - carry;
-      scheduleBgBeeps();
+      scheduleBgBeeps(carry / 1000);
       const onInterval = () => {
         const _now = Date.now();
         const deltaSecs = Math.max(1, Math.round((_now - lastTickTimeRef.current) / 1000));
