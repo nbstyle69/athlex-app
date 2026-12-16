@@ -1,6 +1,9 @@
 {
-  "platforms": ["ios"],
+  "platforms": ["ios", "android"],
   "ios": {
     "modules": ["TimerBeepsModule"]
+  },
+  "android": {
+    "modules": ["expo.modules.timerbeeps.TimerBeepsModule"]
   }
 }
