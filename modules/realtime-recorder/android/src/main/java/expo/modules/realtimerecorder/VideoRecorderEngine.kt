@@ -39,6 +39,8 @@ class VideoRecorderEngine private constructor() {
   companion object {
     private const val TAG = "RealtimeRecorder"
     private const val DRY_RUN_MS = 1500L
+    /** Longest wait of a release for a stop already in flight (EOS 2 s + drain 3 s + margin). */
+    private const val STOP_WAIT_S = 6L
 
     val shared = VideoRecorderEngine()
   }
@@ -95,6 +97,21 @@ class VideoRecorderEngine private constructor() {
 
   // Recording state
   private val isRecording = AtomicBoolean(false)
+
+  /**
+   * #699 — the recording in progress was stopped by [releaseSession] (view left the
+   * window while recording): the JS stop that follows (`handleClose`) is the same
+   * stop — one stop only, success, no Sentry event. Reset by [startRecording].
+   */
+  @Volatile private var stoppedByRelease = false
+
+  /**
+   * #699 — open while a stop finalizes (encoder EOS on the GL thread, final drain,
+   * muxer). A release waits for it before tearing down the camera and GL.
+   * [stopLock] makes "recording → stopping" and this latch one step for the release.
+   */
+  @Volatile private var stopInFlight: CountDownLatch? = null
+  private val stopLock = Object()
 
   fun isRecordingActive(): Boolean = isRecording.get()
   private var recordingStartNanos = 0L
@@ -154,10 +171,48 @@ class VideoRecorderEngine private constructor() {
     initGLAndBindCamera(context)
   }
 
+  /**
+   * View left the window (#699, same guarantee as iOS #694): a recording in progress
+   * is finished properly BEFORE the camera, the encoder and the GL context are freed
+   * — file finalized, foreground service stopped, screen no longer kept on. A stop
+   * already in flight (JS stop just before) is waited for. Both run on a separate
+   * thread: never on the main thread, which only flips the state. Order on that
+   * thread, under [setupLock]: audio stop → EOS on the still-alive GL thread →
+   * final drain on the drain thread → encoder / muxer stop → foreground service
+   * stop; then [releaseSessionInternal]: render loop, camera, GL, GL thread.
+   */
   fun releaseSession() {
-    synchronized(setupLock) {
-      releaseSessionInternal()
+    val stoppingNow: Boolean
+    val pendingStop: CountDownLatch?
+    synchronized(stopLock) {
+      stoppingNow = isRecording.getAndSet(false)
+      pendingStop = if (stoppingNow) CountDownLatch(1).also { stopInFlight = it } else stopInFlight
+      if (stoppingNow) stoppedByRelease = true
     }
+    if (!stoppingNow && pendingStop == null) {
+      synchronized(setupLock) { releaseSessionInternal() }
+      return
+    }
+    if (stoppingNow) setKeepScreenOn(false)
+    Thread({
+      synchronized(setupLock) {
+        if (stoppingNow) {
+          try {
+            finishRecording().onFailure { Log.e(TAG, "Stop on release failed", it) }
+          } finally {
+            endStop(pendingStop)
+          }
+        } else {
+          pendingStop?.await(STOP_WAIT_S, TimeUnit.SECONDS)
+        }
+        releaseSessionInternal()
+      }
+    }, "RecorderRelease").start()
+  }
+
+  private fun endStop(latch: CountDownLatch?) {
+    synchronized(stopLock) { if (stopInFlight === latch) stopInFlight = null }
+    latch?.countDown()
   }
 
   private fun releaseSessionInternal() {
@@ -419,6 +474,7 @@ class VideoRecorderEngine private constructor() {
     }
 
     outputPath = path
+    stoppedByRelease = false
     try { File(path).delete() } catch (_: Exception) {}
 
     try {
@@ -538,73 +594,108 @@ class VideoRecorderEngine private constructor() {
   // ================================================================
 
   fun stopRecording(callback: (Result<String>) -> Unit) {
-    if (!isRecording.getAndSet(false)) {
-      callback(Result.failure(Exception("Not recording")))
-      return
+    val done: CountDownLatch
+    synchronized(stopLock) {
+      if (!isRecording.getAndSet(false)) {
+        // View closed while recording: the release already stopped this recording and
+        // finalizes the file; this JS stop (`handleClose`) is the same stop — success,
+        // no second stop, no Sentry event (#699, rule of #698). Any other stop without
+        // a recording is still a failure.
+        val path = outputPath
+        if (stoppedByRelease && path != null) {
+          callback(Result.success("file://$path"))
+        } else {
+          callback(Result.failure(Exception("Not recording")))
+        }
+        return
+      }
+      done = CountDownLatch(1)
+      stopInFlight = done
     }
 
     setKeepScreenOn(false)
 
     Thread {
-      try {
-        // 1. Stop audio
-        audioEncoder?.stop()
-
-        // 2. Signal EOS on GL thread, then drain on drain thread
-        val signalLatch = CountDownLatch(1)
-        glHandler?.post {
-          try {
-            if (eglEncoderSurface != EGL14.EGL_NO_SURFACE) {
-              eglCore?.makeCurrent(eglEncoderSurface)
-              videoEncoder?.signalEndOfInputStream()
-              eglEncoderSurface = eglCore?.destroySurface(eglEncoderSurface) ?: EGL14.EGL_NO_SURFACE
-            }
-          } catch (_: Exception) {}
-          signalLatch.countDown()
-        } ?: signalLatch.countDown()
-        signalLatch.await(2, TimeUnit.SECONDS)
-
-        // Final drain on drain thread (blocking)
-        val drainLatch = CountDownLatch(1)
-        val dh = drainHandler
-        if (dh != null) {
-          dh.post {
-            drainVideoEncoder(true)
-            drainLatch.countDown()
-          }
-          drainLatch.await(3, TimeUnit.SECONDS)
-        } else {
-          drainVideoEncoder(true)
-        }
-
-        // 3. Stop encoders
-        videoEncoder?.stop()
-
-        // 4. Stop muxer
-        muxer?.stop()
-
-        // 5. Release
-        videoEncoder?.release()
-        videoEncoder = null
-        audioEncoder?.release()
-        audioEncoder = null
-        muxer = null
-
-        // 6. Stop drain thread
-        drainThread?.quitSafely()
-        drainThread = null
-        drainHandler = null
-
-        stopForegroundService()
-
-        val path = outputPath ?: ""
-        Log.i(TAG, "Recording stopped: $path")
-        callback(Result.success("file://$path"))
-      } catch (e: Exception) {
-        Log.e(TAG, "Stop recording error", e)
-        callback(Result.failure(e))
-      }
+      val result = try { finishRecording() } finally { endStop(done) }
+      callback(result)
     }.start()
+  }
+
+  /**
+   * Finalizes the recording just stopped (blocking, never on the main thread).
+   * Never returns success for a file without frames (#699): stopped before the first
+   * encoded frame, the muxer never started and the file would be empty / unreadable
+   * → failure "No frames recorded", file deleted. Cleanup is the same in every case.
+   */
+  private fun finishRecording(): Result<String> {
+    return try {
+      // 1. Stop audio
+      audioEncoder?.stop()
+
+      // 2. Signal EOS on GL thread, then drain on drain thread
+      val signalLatch = CountDownLatch(1)
+      glHandler?.post {
+        try {
+          if (eglEncoderSurface != EGL14.EGL_NO_SURFACE) {
+            eglCore?.makeCurrent(eglEncoderSurface)
+            videoEncoder?.signalEndOfInputStream()
+            eglEncoderSurface = eglCore?.destroySurface(eglEncoderSurface) ?: EGL14.EGL_NO_SURFACE
+          }
+        } catch (_: Exception) {}
+        signalLatch.countDown()
+      } ?: signalLatch.countDown()
+      signalLatch.await(2, TimeUnit.SECONDS)
+
+      // Final drain on drain thread (blocking)
+      val drainLatch = CountDownLatch(1)
+      val dh = drainHandler
+      if (dh != null) {
+        dh.post {
+          drainVideoEncoder(true)
+          drainLatch.countDown()
+        }
+        drainLatch.await(3, TimeUnit.SECONDS)
+      } else {
+        drainVideoEncoder(true)
+      }
+
+      // Frames that reached the file, read once the final drain is done.
+      val frames = writtenFrames
+
+      // 3. Stop encoders
+      videoEncoder?.stop()
+
+      // 4. Stop muxer
+      muxer?.stop()
+
+      // 5. Release
+      videoEncoder?.release()
+      videoEncoder = null
+      audioEncoder?.release()
+      audioEncoder = null
+      muxer = null
+
+      // 6. Stop drain thread
+      drainThread?.quitSafely()
+      drainThread = null
+      drainHandler = null
+
+      stopForegroundService()
+
+      val path = outputPath ?: ""
+      if (frames == 0) {
+        try { File(path).delete() } catch (_: Exception) {}
+        Log.e(TAG, "Recording stopped without frames: ${File(path).name}")
+        Result.failure(Exception("No frames recorded"))
+      } else {
+        Log.i(TAG, "Recording stopped: ${File(path).name} ($frames frames)")
+        Result.success("file://$path")
+      }
+    } catch (e: Exception) {
+      Log.e(TAG, "Stop recording error", e)
+      stopForegroundService()
+      Result.failure(e)
+    }
   }
 
   // ================================================================
