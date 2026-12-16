@@ -28,11 +28,12 @@
 --   * Date d'une séance : la plus ancienne de ses lignes, lue à l'heure de
 --     Paris, rangée en semaine ISO (lundi). Deux séances distinctes le même
 --     jour comptent pour deux.
---   * Semaine active : au moins « seuil » séances. Seuil = max_sessions_per_week
---     de la formule de l'adhésion active de l'athlète, lu au moment du calcul
---     et appliqué à toutes ses semaines ; 3 sans adhésion active, sans formule
---     ou avec un max nul ou à 0 (illimité). Plusieurs adhésions actives avec
---     formule : la plus petite limite (cas de 2 athlètes en prod au 16/12).
+--   * Semaine active : au moins « seuil » séances, lu au moment du calcul et
+--     appliqué à toutes les semaines de l'athlète. Chaque adhésion active vaut
+--     le max_sessions_per_week de sa formule, ou 3 si elle n'a pas de formule
+--     ou une limite nulle ou à 0 (illimitée) ; le seuil est la PLUS GRANDE de
+--     ces valeurs (en cas de doute, on crédite le moins). Sans adhésion
+--     active : 3.
 --     Aucun historique fiable des formules par période n'existe (voir le
 --     rapport de la PR) : il n'est pas utilisé.
 --   * streak_Nw : au moins une série historique de N semaines actives
@@ -96,12 +97,11 @@ LANGUAGE sql
 STABLE
 SET search_path = ''
 AS $$
-  SELECT coalesce(min(mp.max_sessions_per_week), 3)
+  SELECT coalesce(max(CASE WHEN mp.max_sessions_per_week > 0 THEN mp.max_sessions_per_week ELSE 3 END), 3)
     FROM public.box_members bm
-    JOIN public.membership_plans mp ON mp.id = bm.plan_id
+    LEFT JOIN public.membership_plans mp ON mp.id = bm.plan_id
    WHERE bm.member_id = p_athlete
      AND bm.status = 'active'
-     AND mp.max_sessions_per_week > 0
 $$;
 
 -- Séances de l'athlète, dédoublonnées : une ligne par (famille, clé), datée de

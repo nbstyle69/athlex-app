@@ -21,9 +21,11 @@
 --       Whiteboard avec sa ligne wod_scores → 1 séance ; musculation générée
 --       avec son score → 1 séance ; date = la plus ancienne des lignes ;
 --   T1  seuil : formule 1, 2, 3 ; sans formule, sans box, formule illimitée
---       (NULL ou 0), adhésion inactive → 3 ; deux adhésions actives → la plus
---       petite ; le seuil de la formule s'applique (1 séance par semaine
---       suffit à la formule 1) ;
+--       (NULL ou 0), adhésion inactive → 3 ; plusieurs adhésions actives → la
+--       plus grande valeur, une adhésion sans formule ou illimitée valant 3
+--       (1 et 3 → 3 ; 2 et illimitée → 3 ; 2 et sans formule → 3 ; 1 et 2 →
+--       2) ; le seuil de la formule s'applique (1 séance par semaine suffit à
+--       la formule 1) ;
 --   A1  attribution : first_score à l'insertion d'un score, pas sur un 'done'
 --       ni un « réalisé » seuls ; rappel sans doublon (rend {}) ; musculation
 --       validée par UPDATE (brouillon → validée) ; client réel (authenticated)
@@ -67,24 +69,27 @@ $$;
 CREATE FUNCTION pg_temp.serie(q text) RETURNS integer LANGUAGE sql AS $$ SELECT internal.plus_longue_serie_semaines(pg_temp.u(q)) $$;
 
 -- Athlètes : 01 A (W1, W2), 02 B (W3), 03 C (S1), 05 D (S2), 06…12 (T1),
--- 13 E (A2, A3, C1), 14 F (client réel), 15 G (W2 trou), 16 H (A1).
+-- 13 E (A2, A3, C1), 14 F (client réel), 15 G (W2 trou), 16 H (A1),
+-- 17…20 (T1, plusieurs adhésions), 21 (T1, formule à 0 seule).
 INSERT INTO auth.users (id)
-SELECT pg_temp.u(s) FROM unnest(ARRAY['01','02','03','05','06','07','08','09','10','11','12','13','14','15','16','90','91']) s;
+SELECT pg_temp.u(s) FROM unnest(ARRAY['01','02','03','05','06','07','08','09','10','11','12','13','14','15','16','17','18','19','20','21','90','91']) s;
 INSERT INTO public.profiles (id, email, username)
 SELECT pg_temp.u(s), 'b702-' || s || '@test.invalid', 'b702_' || s
-  FROM unnest(ARRAY['01','02','03','05','06','07','08','09','10','11','12','13','14','15','16','90','91']) s;
+  FROM unnest(ARRAY['01','02','03','05','06','07','08','09','10','11','12','13','14','15','16','17','18','19','20','21','90','91']) s;
 INSERT INTO public.boxes (id, name, invite_code, owner_id) VALUES
   ('00000000-0000-4000-b702-00000000000a', 'Box X', 'B702X', pg_temp.u('90')),
   ('00000000-0000-4000-b702-00000000000b', 'Box Y', 'B702Y', pg_temp.u('91'));
 
--- Formules : 1, 2, 3 séances, illimitée (NULL) dans X ; 2 et 0 (illimitée) dans Y.
+-- Formules : 1, 2, 3 séances, illimitée (NULL) dans X ; 2, 0 (illimitée), 1 et 3 dans Y.
 INSERT INTO public.membership_plans (id, box_id, name, max_sessions_per_week) VALUES
   ('00000000-0000-4000-d702-000000000001', '00000000-0000-4000-b702-00000000000a', 'Une', 1),
   ('00000000-0000-4000-d702-000000000002', '00000000-0000-4000-b702-00000000000a', 'Deux', 2),
   ('00000000-0000-4000-d702-000000000003', '00000000-0000-4000-b702-00000000000a', 'Trois', 3),
   ('00000000-0000-4000-d702-000000000004', '00000000-0000-4000-b702-00000000000a', 'Illimitée', NULL),
   ('00000000-0000-4000-d702-000000000005', '00000000-0000-4000-b702-00000000000b', 'Deux Y', 2),
-  ('00000000-0000-4000-d702-000000000006', '00000000-0000-4000-b702-00000000000b', 'Zéro Y', 0);
+  ('00000000-0000-4000-d702-000000000006', '00000000-0000-4000-b702-00000000000b', 'Zéro Y', 0),
+  ('00000000-0000-4000-d702-000000000007', '00000000-0000-4000-b702-00000000000b', 'Une Y', 1),
+  ('00000000-0000-4000-d702-000000000008', '00000000-0000-4000-b702-00000000000b', 'Trois Y', 3);
 
 -- Adhésions. 01, 02, 15 : sans box. 03, 05, 09, 13, 14, 16 : dans X sans formule.
 INSERT INTO public.box_members (box_id, member_id, role, status, plan_id) VALUES
@@ -103,7 +108,16 @@ INSERT INTO public.box_members (box_id, member_id, role, status, plan_id) VALUES
   ('00000000-0000-4000-b702-00000000000b', pg_temp.u('12'), 'member', 'active', '00000000-0000-4000-d702-000000000005'),
   ('00000000-0000-4000-b702-00000000000a', pg_temp.u('13'), 'member', 'active', NULL),
   ('00000000-0000-4000-b702-00000000000a', pg_temp.u('14'), 'member', 'active', NULL),
-  ('00000000-0000-4000-b702-00000000000a', pg_temp.u('16'), 'member', 'active', NULL);
+  ('00000000-0000-4000-b702-00000000000a', pg_temp.u('16'), 'member', 'active', NULL),
+  ('00000000-0000-4000-b702-00000000000a', pg_temp.u('17'), 'member', 'active', '00000000-0000-4000-d702-000000000001'),
+  ('00000000-0000-4000-b702-00000000000b', pg_temp.u('17'), 'member', 'active', '00000000-0000-4000-d702-000000000008'),
+  ('00000000-0000-4000-b702-00000000000a', pg_temp.u('18'), 'member', 'active', '00000000-0000-4000-d702-000000000004'),
+  ('00000000-0000-4000-b702-00000000000b', pg_temp.u('18'), 'member', 'active', '00000000-0000-4000-d702-000000000005'),
+  ('00000000-0000-4000-b702-00000000000a', pg_temp.u('19'), 'member', 'active', '00000000-0000-4000-d702-000000000002'),
+  ('00000000-0000-4000-b702-00000000000b', pg_temp.u('19'), 'member', 'active', '00000000-0000-4000-d702-000000000007'),
+  ('00000000-0000-4000-b702-00000000000a', pg_temp.u('20'), 'member', 'active', '00000000-0000-4000-d702-000000000002'),
+  ('00000000-0000-4000-b702-00000000000b', pg_temp.u('20'), 'member', 'active', NULL),
+  ('00000000-0000-4000-b702-00000000000b', pg_temp.u('21'), 'member', 'active', '00000000-0000-4000-d702-000000000006');
 
 -- Un WOD de la box X ; p_type 'none' = « Sans score » (reçoit un 'done').
 CREATE FUNCTION pg_temp.wod(p_type text DEFAULT NULL) RETURNS uuid LANGUAGE plpgsql AS $$
@@ -346,8 +360,13 @@ BEGIN
   PERFORM pg_temp.attendu('T1 formule 3', internal.seuil_semaine_active(pg_temp.u('08')), 3);
   PERFORM pg_temp.attendu('T1 sans formule', internal.seuil_semaine_active(pg_temp.u('09')), 3);
   PERFORM pg_temp.attendu('T1 illimitée (NULL et 0)', internal.seuil_semaine_active(pg_temp.u('10')), 3);
+  PERFORM pg_temp.attendu('T1 formule à 0 seule', internal.seuil_semaine_active(pg_temp.u('21')), 3);
   PERFORM pg_temp.attendu('T1 adhésion inactive', internal.seuil_semaine_active(pg_temp.u('11')), 3);
-  PERFORM pg_temp.attendu('T1 deux adhésions (3 et 2)', internal.seuil_semaine_active(pg_temp.u('12')), 2);
+  PERFORM pg_temp.attendu('T1 deux adhésions (3 et 2)', internal.seuil_semaine_active(pg_temp.u('12')), 3);
+  PERFORM pg_temp.attendu('T1 deux adhésions (1 et 3)', internal.seuil_semaine_active(pg_temp.u('17')), 3);
+  PERFORM pg_temp.attendu('T1 deux adhésions (illimitée et 2)', internal.seuil_semaine_active(pg_temp.u('18')), 3);
+  PERFORM pg_temp.attendu('T1 deux adhésions (2 et 1)', internal.seuil_semaine_active(pg_temp.u('19')), 2);
+  PERFORM pg_temp.attendu('T1 deux adhésions (2 et sans formule)', internal.seuil_semaine_active(pg_temp.u('20')), 3);
   PERFORM pg_temp.attendu('T1 sans box', internal.seuil_semaine_active(pg_temp.u('01')), 3);
 
   -- Formule 1 : une séance par semaine, trois semaines → streak_3w.
