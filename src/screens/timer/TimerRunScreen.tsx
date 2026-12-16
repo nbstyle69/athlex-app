@@ -1032,11 +1032,11 @@ export default function TimerRunScreen() {
   async function appliquerModeAudio() {
     try {
       if (withCamera) {
-        // Avec caméra : on enregistre le micro TOUT en laissant la musique de
-        // l'utilisateur (Spotify, etc.) continuer. iOS mixe (la catégorie native
-        // .playAndRecord ajoute .mixWithOthers) ; Android ducke brièvement sur nos bips.
+        // Avec caméra, à l'aperçu : lecture seule, comme le natif (.playback mélangé) ;
+        // seul handleStartRecording passe à allowsRecordingIOS: mic (#695). La musique
+        // de l'utilisateur continue (MixWithOthers) ; Android ducke brièvement sur nos bips.
         await Audio.setAudioModeAsync({
-          allowsRecordingIOS: true,
+          allowsRecordingIOS: false,
           playsInSilentModeIOS: true,
           staysActiveInBackground: false,
           interruptionModeIOS: InterruptionModeIOS.MixWithOthers,

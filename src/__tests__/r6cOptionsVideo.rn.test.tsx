@@ -247,6 +247,15 @@ describe('R6c (A) : options transmises au module', () => {
     expect(mockStartRec.mock.calls[0][0]).not.toHaveProperty('quality');
     expect(mockSetAudioMode).toHaveBeenLastCalledWith(expect.objectContaining({ allowsRecordingIOS: false }));
   });
+  it('#695 : à l’aperçu, session audio en lecture seule mélangée (comme le natif) ; enregistrement du son seulement à « Démarrer », micro activé', async () => {
+    const root = await run();
+    expect(mockSetAudioMode).toHaveBeenCalled();
+    for (const [o] of mockSetAudioMode.mock.calls) {
+      expect(o).toEqual(expect.objectContaining({ allowsRecordingIOS: false, playsInSilentModeIOS: true, interruptionModeIOS: 0 }));
+    }
+    await press(root);
+    expect(mockSetAudioMode).toHaveBeenLastCalledWith(expect.objectContaining({ allowsRecordingIOS: true }));
+  });
   it('vidéo saccadée (moins de 90 % des images) : avertissement au temps final', async () => {
     for (const [stats, shown] of [[{ expectedFrames: 300, writtenFrames: 250 }, 1], [{ expectedFrames: 300, writtenFrames: 290 }, 0]] as const) {
       mockStats = stats;
