@@ -669,19 +669,9 @@ final class RecorderEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
         completion(.failure(NSError(domain: "RealtimeRecorder", code: 2, userInfo: [NSLocalizedDescriptionKey: "No writer"])))
         return
       }
-      videoInput?.markAsFinished()
-      audioInput?.markAsFinished()
-
-      writer.finishWriting {
-        if writer.status == .completed, let path = url?.absoluteString {
-          RecorderLog.log(.info, "Recording saved: \(url?.lastPathComponent ?? "?")")
-          completion(.success(path))
-        } else {
-          let errMsg = writer.error?.localizedDescription ?? "Unknown error"
-          RecorderLog.log(.error, "Recording failed: \(errMsg)")
-          completion(.failure(NSError(domain: "RealtimeRecorder", code: 2, userInfo: [NSLocalizedDescriptionKey: errMsg])))
-        }
-
+      // One answer to JS, then the same cleanup whatever the outcome.
+      let finish: (Result<String, Error>) -> Void = { result in
+        completion(result)
         // Cleared only if they still belong to this recording.
         if self.assetWriter === writer {
           self.assetWriter = nil
@@ -689,9 +679,46 @@ final class RecorderEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
           self.audioWriterInput = nil
           self.pixelBufferAdaptor = nil
         }
-        // File finalized: the mic can go (#695). A recording started again meanwhile
-        // keeps it: `dropMicAfterRecording` does nothing while `isRecording`.
+        // File finalized (or none to finalize): the mic can go (#695). A recording
+        // started again meanwhile keeps it: `dropMicAfterRecording` does nothing
+        // while `isRecording`.
         self.dropMicAfterRecording()
+      }
+      let fail: (String) -> Void = { message in
+        RecorderLog.log(.error, "Recording failed: \(message)")
+        finish(.failure(NSError(domain: "RealtimeRecorder", code: 2, userInfo: [NSLocalizedDescriptionKey: message])))
+      }
+
+      // Only a writer that is writing is finalized (#697). The writer starts on the
+      // first video buffer (#691): a stop before it (camera interrupted, session
+      // failure, immediate stop) finds it never started — no file to finalize.
+      switch writer.status {
+      case .writing:
+        break
+      case .unknown:
+        fail("No frames recorded")
+        return
+      default: // .failed, .cancelled (.completed: never finished twice)
+        fail(writer.error?.localizedDescription ?? "Writer not writing (status \(writer.status.rawValue))")
+        return
+      }
+
+      // Apple documents no exception for these calls but no precondition either:
+      // a raised Objective-C exception becomes a failure sent to JS and an error
+      // line, never a crash.
+      if let raised = RTRCatchException({
+        videoInput?.markAsFinished()
+        audioInput?.markAsFinished()
+        writer.finishWriting {
+          if writer.status == .completed, let path = url?.absoluteString {
+            RecorderLog.log(.info, "Recording saved: \(url?.lastPathComponent ?? "?")")
+            finish(.success(path))
+          } else {
+            fail(writer.error?.localizedDescription ?? "Unknown error")
+          }
+        }
+      }) {
+        fail("finishWriting raised \(raised.name.rawValue): \(raised.reason ?? "")")
       }
     }
   }

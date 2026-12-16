@@ -91,3 +91,50 @@ describe('writer d’un arrêt gardé localement (#697)', () => {
     expect(src).toMatch(/private func dropMicAfterRecording\(\) \{\s*captureQueue\.async \{ \[weak self\] in\s*guard let self = self, !self\.isRecording,/);
   });
 });
+
+/**
+ * #697 (revue) — stopRecording ne finalise jamais un writer qui n'écrit pas. Le
+ * writer démarre à la première image vidéo (#691) : un arrêt avant elle le trouve
+ * en .unknown. La documentation Apple ne nomme aucune exception pour
+ * markAsFinished / finishWriting, mais ne pose aucune précondition non plus : les
+ * appels restent dans RTRCatchException.
+ */
+describe('stopRecording selon le statut du writer (#697)', () => {
+  const stop = block('func stopRecording(completion:', 'private func dropMicAfterRecording()');
+  const sw = stop.slice(stop.indexOf('switch writer.status {'), stop.indexOf('if let raised = RTRCatchException({'));
+
+  it('le statut est lu avant toute finalisation', () => {
+    const swi = stop.indexOf('switch writer.status {');
+    expect(swi).toBeGreaterThan(0);
+    expect(stop.indexOf('markAsFinished()')).toBeGreaterThan(swi);
+    expect(stop.indexOf('writer.finishWriting {')).toBeGreaterThan(swi);
+  });
+
+  it('.writing : finalisation inchangée (markAsFinished, finishWriting, succès ou échec selon le statut final)', () => {
+    expect(sw).toMatch(/case \.writing:\s*break/);
+    expect(stop).toMatch(/RTRCatchException\(\{\s*videoInput\?\.markAsFinished\(\)\s*audioInput\?\.markAsFinished\(\)\s*writer\.finishWriting \{/);
+  });
+
+  it('.unknown : rien n’est finalisé, échec explicite « No frames recorded », journalisé en erreur', () => {
+    expect(sw).toMatch(/case \.unknown:\s*fail\("No frames recorded"\)\s*return/);
+    expect(stop).toMatch(/let fail: \(String\) -> Void = \{ message in\s*RecorderLog\.log\(\.error, "Recording failed: \\\(message\)"\)\s*finish\(\.failure\(/);
+  });
+
+  it('.failed / .cancelled : pas de finishWriting, échec avec l’erreur du writer', () => {
+    expect(sw).toMatch(/default: \/\/ \.failed, \.cancelled[^\n]*\n\s*fail\(writer\.error\?\.localizedDescription \?\? "Writer not writing[^\n]*\)\s*return/);
+    expect(sw).not.toContain('finishWriting');
+    expect(sw).not.toContain('markAsFinished');
+  });
+
+  it('exception de la finalisation : échec renvoyé au JS et ligne de journal, jamais un plantage', () => {
+    expect(stop).toMatch(/\}\) \{\s*fail\("finishWriting raised \\\(raised\.name\.rawValue\): /);
+  });
+
+  it('une seule réponse et le même nettoyage dans tous les cas', () => {
+    expect(stop.match(/completion\(/g)?.length).toBe(4); // relâche, « Not recording », « No writer », finish
+    expect(stop).toMatch(/let finish: \(Result<String, Error>\) -> Void = \{ result in\s*completion\(result\)/);
+    // Échecs directs seulement sans writer à nettoyer (« Not recording », « No writer ») ; les autres passent par fail → finish.
+    expect(stop.match(/completion\(\.failure\(/g)?.length).toBe(2);
+  });
+});
+

@@ -327,8 +327,9 @@ describe('R6a : module natif et incrustation dans la vidéo inchangés', () => {
     // #691 PR C, revue : format dynamique = le plus petit de côté >= 1920 sinon le plus grand (dynamicFormatIndex), Center Stage coupé à la construction de session (recorderOrientationIos.test.ts).
     // #695 : micro rendu après la finalisation du fichier (reconstruction sans micro), arrêt JS après la relâche sans erreur (recorderMicApresArretIos.test.ts).
     // #697 : journal unique du module (RecorderLog), isLandscape du moteur = orientation voulue, writer d'un arrêt gardé localement (recorderJournalWriterIos.test.ts).
+    // #697 (revue) : stopRecording ne finalise qu'un writer en écriture ; .unknown → « No frames recorded », .failed / .cancelled → erreur du writer, finalisation dans RTRCatchException (recorderJournalWriterIos.test.ts).
     expect(crypto.createHash('sha256').update(all).digest('hex'))
-      .toBe('cc7cfe2fe5cc537b872a31ff6b06b1cf0ed8267944b5310bc6b1f4963da2edf8'); // #547 PR 3 : décompte incrusté fixe, apparence de #549 (CountdownLayoutTest.kt, CountdownRenderTest.kt, decompteVideoParite.test.ts, decompteVideoCentre.test.ts) ; R6c (B) : mélange des bips (BeepMixerTest.kt) ; décompte incrusté centré (CountdownLayoutTest.kt, decompteVideoCentre.test.ts) ; bips sans doublon : calage de latence retiré (r6cBips.rn.test.tsx)
+      .toBe('2976c4ab2eb31d8b3630a856e83551af2143d8292b01f96c642c4400a15af581'); // #547 PR 3 : décompte incrusté fixe, apparence de #549 (CountdownLayoutTest.kt, CountdownRenderTest.kt, decompteVideoParite.test.ts, decompteVideoCentre.test.ts) ; R6c (B) : mélange des bips (BeepMixerTest.kt) ; décompte incrusté centré (CountdownLayoutTest.kt, decompteVideoCentre.test.ts) ; bips sans doublon : calage de latence retiré (r6cBips.rn.test.tsx)
   });
 
   it('l’état d’incrustation suit toujours l’enregistrement', async () => {

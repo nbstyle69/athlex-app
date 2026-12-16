@@ -21,13 +21,18 @@ describe('RealtimeRecorderModule.swift — micro rendu après l’enregistrement
   const drop = block('private func dropMicAfterRecording() {', '// MARK: Delegate');
 
   it('reconstruit sans micro seulement une fois le fichier finalisé', () => {
-    // #697 : finalisation sur le writer de cet arrêt, gardé localement.
-    const finish = stop.indexOf('writer.finishWriting {');
-    const nils = stop.indexOf('self.pixelBufferAdaptor = nil', finish);
+    // #697 : nettoyage et micro dans la clôture unique `finish`, appelée par la complétion de
+    // finishWriting (writer en écriture) ou par un échec sans finalisation (writer jamais démarré,
+    // en échec, annulé) — dans tous les cas après la réponse au JS.
+    const closure = stop.indexOf('let finish: (Result<String, Error>) -> Void = { result in');
+    const answer = stop.indexOf('completion(result)', closure);
+    const nils = stop.indexOf('self.pixelBufferAdaptor = nil', closure);
     const call = stop.indexOf('self.dropMicAfterRecording()');
-    expect(finish).toBeGreaterThan(0);
+    expect(closure).toBeGreaterThan(0);
+    expect(answer).toBeGreaterThan(closure);
+    expect(nils).toBeGreaterThan(answer);
     expect(call).toBeGreaterThan(nils);
-    expect(nils).toBeGreaterThan(finish);
+    expect(stop).toMatch(/writer\.finishWriting \{\s*if writer\.status == \.completed, let path = url\?\.absoluteString \{[\s\S]*?finish\(\.success\(path\)\)\s*\} else \{\s*fail\(/);
     expect(src.match(/dropMicAfterRecording\(\)/g)?.length).toBe(2); // déclaration + un seul appel
   });
 
