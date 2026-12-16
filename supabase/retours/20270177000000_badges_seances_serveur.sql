@@ -6,9 +6,11 @@
 -- (pas de BEGIN/COMMIT ici : les tests le rejouent dans leur propre
 -- transaction annulée).
 --
--- Retire les quatre déclencheurs trg_badges_seance et les fonctions
--- internal du lot, et remet badge_condition_met dans sa définition d'avant
--- (md5 3f1be61b…, relevée en prod le 16/12/2026, octet pour octet).
+-- Retire les quatre déclencheurs trg_badges_seance, les fonctions internal du
+-- lot et le registre internal.seances_registre (son contenu est perdu : il
+-- se reconstruit par le rattrapage si la migration est rejouée), et remet
+-- badge_condition_met dans sa définition d'avant (md5 3f1be61b…, relevée en
+-- prod le 16/12/2026, octet pour octet).
 -- Les badges déjà posés par le serveur RESTENT dans athlete_badges : un badge
 -- obtenu n'est jamais retiré. Après ce retour, claim_badge refuse de nouveau
 -- les streak_* (ELSE false).
@@ -159,7 +161,10 @@ $function$;
 
 DROP FUNCTION internal.plus_longue_serie_semaines(uuid);
 DROP FUNCTION internal.seances_athlete(uuid);
+DROP FUNCTION internal.serie_max(integer, timestamptz[]);
 DROP FUNCTION internal.seuil_semaine_active(uuid);
+DROP FUNCTION internal.cle_seance_whiteboard(uuid, uuid);
+DROP TABLE internal.seances_registre;
 
 DO $apres$
 BEGIN

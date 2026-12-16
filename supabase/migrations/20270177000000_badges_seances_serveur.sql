@@ -11,68 +11,78 @@
 -- streak_* (ELSE false : claim_badge répondait toujours
 -- « condition_non_remplie »), et aucun déclencheur n'écrivait dans
 -- athlete_badges : seul claim_badge, appelé par l'app, posait un badge.
+-- Les dates des tables de séances (wod_scores.submitted_at,
+-- wod_completions.completed_at, generated_wod_scores.completed_at) sont
+-- écrites par le client (now() par défaut seulement) : elles ne peuvent pas
+-- servir à ranger les séances sans permettre de les antidater.
 --
 -- Règle produit (Nab, 16/12/2026) :
---   * Séance = un WOD fait, identifié par sa famille et son id, quelle que soit
---     la table qui l'enregistre :
---       famille box     : wod_scores.wod_id (y compris score_type 'done'),
---                         wod_completions.wod_id (« réalisé » du Whiteboard),
---                         strength_sessions.source_id (source 'whiteboard') ;
---       famille généré  : generated_wod_scores.wod_id (completed_at non nul),
---                         strength_sessions.source_id (source 'generated') ;
---       séance de musculation sans WOD lié (source 'program') : l'id de
---       strength_sessions ; score de box sans WOD : l'id de wod_scores.
---     Une séance de musculation compte si elle est validée (first_validated_at
---     ou validated_at). Rien d'autre ne compte (messages, amitiés, minuteur,
---     tournois, tournoi quotidien).
---   * Date d'une séance : la plus ancienne de ses lignes, lue à l'heure de
---     Paris, rangée en semaine ISO (lundi). Deux séances distinctes le même
---     jour comptent pour deux.
---   * Semaine active : au moins « seuil » séances, lu au moment du calcul et
---     appliqué à toutes les semaines de l'athlète. Chaque adhésion active vaut
---     le max_sessions_per_week de sa formule, ou 3 si elle n'a pas de formule
---     ou une limite nulle ou à 0 (illimitée) ; le seuil est la PLUS GRANDE de
---     ces valeurs (en cas de doute, on crédite le moins). Sans adhésion
---     active : 3.
---     Aucun historique fiable des formules par période n'existe (voir le
---     rapport de la PR) : il n'est pas utilisé.
+--   * Séance = un WOD fait, identifié par une clé (famille, id), quelle que
+--     soit la table qui l'enregistre :
+--       famille box    : WOD du Whiteboard (wod_scores avec wod_id, y compris
+--                        score_type 'done' ; wod_completions ; strength_sessions
+--                        de source 'whiteboard'). WOD d'une box : compté si
+--                        l'athlète en est membre (box_members, tout statut) ou
+--                        gérant (boxes.owner_id). WOD sans box (WOD perso,
+--                        box_id NULL) : compté seulement si l'athlète l'a créé
+--                        (box_wods.created_by, imposé par les règles RLS
+--                        user_create_personal_wods / user_update_own_personal_wods).
+--                        Tout autre cas : rien.
+--       famille genere : generated_wod_scores (completed_at non nul),
+--                        strength_sessions de source 'generated', et le WOD
+--                        perso qui est la copie d'un WOD généré du même athlète
+--                        (lien lu par la base dans generated_wods.wod_json,
+--                        box_wod_id ou box_wod_ids) : la copie et l'original
+--                        font une seule séance. Lien absent ou illisible :
+--                        WOD perso, sous sa propre clé.
+--       famille muscu  : strength_sessions de source 'program' (sans WOD
+--                        lié), par l'id de la séance.
+--     Un wod_scores sans wod_id ne compte pas. Une séance de musculation
+--     compte quand elle devient validée. Rien d'autre ne compte (messages,
+--     amitiés, minuteur, tournois, tournoi quotidien).
+--   * Date d'une séance : l'instant où la base l'a vue pour la première fois
+--     (registre internal.seances_registre, comptee_le = now()), jamais une
+--     colonne écrite par le client. Un UPDATE de date ne déplace rien ; un
+--     changement de WOD crée au plus une nouvelle clé, datée de now(). Seul
+--     le rattrapage (scripts/rattrapage-badges-seances-702.sql) reprend, une
+--     fois, les dates historiques.
+--   * Semaine : semaine ISO à l'heure de Paris. Semaine active : au moins
+--     « seuil » séances. Chaque adhésion active vaut le max_sessions_per_week
+--     de sa formule (formule désactivée comprise, tout rôle), ou 3 sans
+--     formule ou avec une limite nulle ou à 0 (illimitée) ; le seuil est la
+--     PLUS GRANDE de ces valeurs (en cas de doute, on crédite le moins) ; 3
+--     sans adhésion active. Lu au moment du calcul, appliqué à toutes les
+--     semaines.
 --   * streak_Nw : au moins une série historique de N semaines actives
---     consécutives. Un badge posé n'est jamais retiré (formule qui baisse,
---     « réalisé » décoché, score supprimé).
+--     consécutives. Un badge posé n'est jamais retiré.
 --
 -- Ce que la migration change, et rien d'autre :
---   1. internal.seuil_semaine_active(uuid), internal.seances_athlete(uuid),
---      internal.plus_longue_serie_semaines(uuid) : le calcul, sans garde
---      d'appelant, fermé aux clients (schema_internal_ferme.sql) ;
---   2. public.badge_condition_met redéfinie EN PARTANT DE SA DÉFINITION EN
+--   1. internal.seances_registre : registre des séances, fermé (aucun droit
+--      client ni service_role, RLS sans règle) ;
+--   2. internal.cle_seance_whiteboard(uuid, uuid), internal.seuil_semaine_active(uuid),
+--      internal.serie_max(integer, timestamptz[]), internal.seances_athlete(uuid),
+--      internal.plus_longue_serie_semaines(uuid) : la règle, sans garde
+--      d'appelant, fermée aux clients (schema_internal_ferme.sql) ;
+--   3. public.badge_condition_met redéfinie EN PARTANT DE SA DÉFINITION EN
 --      PROD (md5 3f1be61b…, lue le 16/12/2026, identique à 20270162) : une
---      seule branche ajoutée (streak_*), le reste inchangé à l'octet près.
---      Propriétaire et droits conservés par CREATE OR REPLACE ;
---   3. internal.award_session_badges(uuid) : pose first_score et streak_* dont
---      la condition (badge_condition_met) est remplie, ON CONFLICT DO NOTHING,
---      et rend les clés posées ;
---   4. internal.attribuer_badges_seance() et quatre déclencheurs
---      trg_badges_seance, AFTER, ajoutés à côté des existants :
---        wod_scores            INSERT, UPDATE OF member_id, wod_id, submitted_at, score_type
---        generated_wod_scores  INSERT, UPDATE OF user_id, wod_id, completed_at (si completed_at non nul)
---        strength_sessions     INSERT, UPDATE OF validated_at, first_validated_at
---                              (seulement quand la séance devient validée)
---        wod_completions       INSERT
---      Une erreur d'attribution ne fait jamais échouer l'écriture de la
---      séance : elle est rattrapée et journalisée (WARNING
---      BADGES_SEANCE_ECHEC, avec la table et le SQLSTATE seulement, aucune
---      donnée personnelle).
+--      seule branche ajoutée (streak_*), le reste inchangé à l'octet près ;
+--   4. internal.award_session_badges(uuid) : pose first_score et streak_* dont
+--      la condition est remplie, ON CONFLICT DO NOTHING ;
+--   5. internal.attribuer_badges_seance() et quatre déclencheurs
+--      trg_badges_seance, AFTER, ajoutés à côté des existants : écrit la
+--      séance au registre puis attribue. Deux blocs protégés : un échec du
+--      registre ou de l'attribution ne fait jamais échouer l'écriture de la
+--      séance (WARNING avec la table et le SQLSTATE seulement). Un oubli vaut
+--      mieux qu'un faux crédit.
 --
--- claim_badge est inchangé : il répond awarded = false pour un badge que le
--- déclencheur a déjà posé. Aucun droit client ne change.
+-- claim_badge est inchangé. Aucun droit client ne change.
 -- Hors de ce lot (PR app séparées) : athlete_streaks, l'encart « Semaine N »,
 -- isBadgeUnobtainable, l'alerte « badge obtenu » (awarded = true), le texte des
 -- badges (« 3+ sessions »). first_step, timer_50, wod_gen_100 : sans source
--- serveur, non touchés. Rattrapage des badges déjà mérités : hors migration,
--- scripts/rattrapage-badges-seances-702.sql.
+-- serveur, non touchés.
 --
 -- Retour arrière : supabase/retours/20270177000000_badges_seances_serveur.sql
--- (les badges déjà posés restent).
+-- (supprime le registre ; les badges déjà posés restent).
 -- Contrôlée par supabase/tests/badges_seances.sql.
 -- ═════════════════════════════════════════════════════════════════════════════
 
@@ -84,12 +94,62 @@ BEGIN
     RAISE EXCEPTION 'BADGES_SEANCES_PRECONTROLE: badge_condition_met n''est pas celle de 20270162 (lue en prod le 16/12/2026) : rien n''est écrit';
   END IF;
   IF EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'trg_badges_seance')
+     OR to_regclass('internal.seances_registre') IS NOT NULL
      OR to_regprocedure('internal.award_session_badges(uuid)') IS NOT NULL THEN
     RAISE EXCEPTION 'BADGES_SEANCES_PRECONTROLE: le lot est déjà (en partie) présent';
   END IF;
 END $avant$;
 
--- ── 1. Le calcul ─────────────────────────────────────────────────────────────
+-- ── 1. Registre des séances ──────────────────────────────────────────────────
+CREATE TABLE internal.seances_registre (
+  athlete_id uuid NOT NULL REFERENCES public.profiles (id) ON DELETE CASCADE,
+  famille    text NOT NULL CHECK (famille IN ('box', 'genere', 'muscu')),
+  cle        uuid NOT NULL,
+  comptee_le timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (athlete_id, famille, cle)
+);
+COMMENT ON TABLE internal.seances_registre IS
+  'Séances comptées pour les badges de régularité (#702) : une ligne par séance, datée par la base à sa première écriture (comptee_le). Écrit par trg_badges_seance et, une seule fois, par le rattrapage. Fermé aux clients.';
+ALTER TABLE internal.seances_registre ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE internal.seances_registre FROM PUBLIC, anon, authenticated, service_role;
+
+-- ── 2. La règle ──────────────────────────────────────────────────────────────
+-- Clé d'une séance faite sur un WOD du Whiteboard (voir la règle en tête).
+-- Aucune ligne : le WOD ne compte pas pour cet athlète.
+CREATE FUNCTION internal.cle_seance_whiteboard(p_athlete uuid, p_wod uuid)
+RETURNS TABLE (famille text, cle uuid)
+LANGUAGE sql
+STABLE
+SET search_path = ''
+AS $$
+  -- WOD d'une box dont l'athlète est membre (tout statut) ou gérant.
+  SELECT 'box'::text, w.id
+    FROM public.box_wods w
+   WHERE w.id = p_wod
+     AND w.box_id IS NOT NULL
+     AND (EXISTS (SELECT 1 FROM public.box_members bm WHERE bm.box_id = w.box_id AND bm.member_id = p_athlete)
+          OR EXISTS (SELECT 1 FROM public.boxes b WHERE b.id = w.box_id AND b.owner_id = p_athlete))
+  UNION ALL
+  -- WOD perso créé par l'athlète : sous la clé du WOD généré dont il est la
+  -- copie (même athlète, lien lisible), sinon sous sa propre clé.
+  SELECT coalesce(g.famille, 'box'), coalesce(g.cle, w.id)
+    FROM public.box_wods w
+    LEFT JOIN LATERAL (
+      SELECT 'genere'::text AS famille, gw.id AS cle
+        FROM public.generated_wods gw
+       WHERE gw.user_id = p_athlete
+         AND jsonb_typeof(gw.wod_json) = 'object'
+         AND (gw.wod_json ->> 'box_wod_id' = w.id::text
+              OR (jsonb_typeof(gw.wod_json -> 'box_wod_ids') = 'array'
+                  AND gw.wod_json -> 'box_wod_ids' ? w.id::text))
+       ORDER BY gw.id
+       LIMIT 1
+    ) g ON true
+   WHERE w.id = p_wod
+     AND w.box_id IS NULL
+     AND w.created_by = p_athlete
+$$;
+
 -- Seuil de semaine active de l'athlète (voir la règle en tête).
 CREATE FUNCTION internal.seuil_semaine_active(p_athlete uuid)
 RETURNS integer
@@ -104,53 +164,21 @@ AS $$
      AND bm.status = 'active'
 $$;
 
--- Séances de l'athlète, dédoublonnées : une ligne par (famille, clé), datée de
--- sa plus ancienne ligne.
-CREATE FUNCTION internal.seances_athlete(p_athlete uuid)
-RETURNS TABLE (famille text, cle uuid, faite_le timestamptz)
-LANGUAGE sql
-STABLE
-SET search_path = ''
-AS $$
-  SELECT l.famille, l.cle, min(l.t)
-    FROM (
-      SELECT CASE WHEN s.wod_id IS NULL THEN 'score' ELSE 'box' END, coalesce(s.wod_id, s.id), s.submitted_at
-        FROM public.wod_scores s
-       WHERE s.member_id = p_athlete
-      UNION ALL
-      SELECT 'box', c.wod_id, c.completed_at
-        FROM public.wod_completions c
-       WHERE c.member_id = p_athlete
-      UNION ALL
-      SELECT 'genere', g.wod_id, g.completed_at
-        FROM public.generated_wod_scores g
-       WHERE g.user_id = p_athlete AND g.completed_at IS NOT NULL
-      UNION ALL
-      SELECT CASE m.source_type WHEN 'whiteboard' THEN 'box' WHEN 'generated' THEN 'genere' ELSE 'muscu' END,
-             CASE WHEN m.source_type IN ('whiteboard', 'generated') THEN m.source_id ELSE m.id END,
-             coalesce(m.first_validated_at, m.validated_at)
-        FROM public.strength_sessions m
-       WHERE m.user_id = p_athlete
-         AND coalesce(m.first_validated_at, m.validated_at) IS NOT NULL
-    ) AS l(famille, cle, t)
-   WHERE l.t IS NOT NULL
-   GROUP BY l.famille, l.cle
-$$;
-
--- Plus longue série de semaines ISO actives consécutives (heure de Paris).
-CREATE FUNCTION internal.plus_longue_serie_semaines(p_athlete uuid)
+-- Plus longue série de semaines ISO (heure de Paris) comptant au moins
+-- p_seuil séances datées par p_dates. Fonction pure : le calcul et la
+-- simulation du rattrapage passent par elle.
+CREATE FUNCTION internal.serie_max(p_seuil integer, p_dates timestamptz[])
 RETURNS integer
 LANGUAGE sql
-STABLE
+IMMUTABLE
 SET search_path = ''
 AS $$
-  WITH seuil AS (
-    SELECT internal.seuil_semaine_active(p_athlete) AS n
-  ), semaines AS (
-    SELECT date_trunc('week', s.faite_le AT TIME ZONE 'Europe/Paris')::date AS lundi
-      FROM internal.seances_athlete(p_athlete) s
+  WITH semaines AS (
+    SELECT date_trunc('week', d AT TIME ZONE 'Europe/Paris')::date AS lundi
+      FROM unnest(p_dates) AS d
+     WHERE d IS NOT NULL
      GROUP BY 1
-    HAVING count(*) >= (SELECT n FROM seuil)
+    HAVING count(*) >= p_seuil
   ), ilots AS (
     -- Semaines consécutives : lundi − 7 × rang est constant sur un îlot.
     SELECT lundi - 7 * (row_number() OVER (ORDER BY lundi))::integer AS ilot
@@ -160,7 +188,30 @@ AS $$
     FROM (SELECT count(*) AS n FROM ilots GROUP BY ilot) x
 $$;
 
--- ── 2. badge_condition_met : définition prod + branche streak_* ──────────────
+-- Séances de l'athlète, telles que le registre les a datées.
+CREATE FUNCTION internal.seances_athlete(p_athlete uuid)
+RETURNS TABLE (famille text, cle uuid, faite_le timestamptz)
+LANGUAGE sql
+STABLE
+SET search_path = ''
+AS $$
+  SELECT r.famille, r.cle, r.comptee_le
+    FROM internal.seances_registre r
+   WHERE r.athlete_id = p_athlete
+$$;
+
+CREATE FUNCTION internal.plus_longue_serie_semaines(p_athlete uuid)
+RETURNS integer
+LANGUAGE sql
+STABLE
+SET search_path = ''
+AS $$
+  SELECT internal.serie_max(
+    internal.seuil_semaine_active(p_athlete),
+    ARRAY(SELECT s.faite_le FROM internal.seances_athlete(p_athlete) s))
+$$;
+
+-- ── 3. badge_condition_met : définition prod + branche streak_* ──────────────
 CREATE OR REPLACE FUNCTION public.badge_condition_met(p_athlete_id uuid, p_badge_key text)
  RETURNS boolean
  LANGUAGE plpgsql
@@ -300,7 +351,7 @@ BEGIN
 END;
 $function$;
 
--- ── 3. Attribution ───────────────────────────────────────────────────────────
+-- ── 4. Attribution ───────────────────────────────────────────────────────────
 CREATE FUNCTION internal.award_session_badges(p_athlete uuid)
 RETURNS text[]
 LANGUAGE plpgsql
@@ -327,61 +378,99 @@ BEGIN
   RETURN v_poses;
 END $$;
 
--- ── 4. Déclencheurs ──────────────────────────────────────────────────────────
--- TG_ARGV[0] : colonne de l'athlète. SECURITY DEFINER : l'athlète n'a pas le
--- droit d'écrire athlete_badges ; la fonction n'est appelable que par un
--- déclencheur (EXECUTE fermé).
+-- ── 5. Déclencheurs ──────────────────────────────────────────────────────────
+-- SECURITY DEFINER : l'athlète n'a aucun droit sur le registre ni sur
+-- athlete_badges ; la fonction n'est appelable que par un déclencheur
+-- (EXECUTE fermé). Chaque branche ne lit que les colonnes de sa table.
 CREATE FUNCTION internal.attribuer_badges_seance()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
 AS $$
+DECLARE
+  v_athlete uuid;
+  v_famille text;
+  v_cle     uuid;
 BEGIN
+  -- 1. La séance au registre, datée par la base.
   BEGIN
-    IF TG_TABLE_NAME = 'strength_sessions' THEN
+    IF TG_TABLE_NAME = 'wod_scores' THEN
+      v_athlete := NEW.member_id;
+      IF NEW.wod_id IS NOT NULL THEN
+        SELECT c.famille, c.cle INTO v_famille, v_cle FROM internal.cle_seance_whiteboard(NEW.member_id, NEW.wod_id) c;
+      END IF;
+    ELSIF TG_TABLE_NAME = 'wod_completions' THEN
+      v_athlete := NEW.member_id;
+      SELECT c.famille, c.cle INTO v_famille, v_cle FROM internal.cle_seance_whiteboard(NEW.member_id, NEW.wod_id) c;
+    ELSIF TG_TABLE_NAME = 'generated_wod_scores' THEN
+      v_athlete := NEW.user_id;
+      IF NEW.completed_at IS NOT NULL THEN
+        v_famille := 'genere';
+        v_cle := NEW.wod_id;
+      END IF;
+    ELSIF TG_TABLE_NAME = 'strength_sessions' THEN
       -- Seulement quand la séance devient validée.
       IF coalesce(NEW.first_validated_at, NEW.validated_at) IS NULL
          OR (TG_OP = 'UPDATE' AND coalesce(OLD.first_validated_at, OLD.validated_at) IS NOT NULL) THEN
         RETURN NULL;
       END IF;
-    ELSIF TG_TABLE_NAME = 'generated_wod_scores' THEN
-      -- IF séparé : NEW.completed_at n'existe que sur cette table.
-      IF NEW.completed_at IS NULL THEN
-        RETURN NULL;
+      v_athlete := NEW.user_id;
+      IF NEW.source_type = 'whiteboard' THEN
+        SELECT c.famille, c.cle INTO v_famille, v_cle FROM internal.cle_seance_whiteboard(NEW.user_id, NEW.source_id) c;
+      ELSIF NEW.source_type = 'generated' THEN
+        v_famille := 'genere';
+        v_cle := NEW.source_id;
+      ELSE
+        v_famille := 'muscu';
+        v_cle := NEW.id;
       END IF;
     END IF;
-    PERFORM internal.award_session_badges((to_jsonb(NEW) ->> TG_ARGV[0])::uuid);
+
+    IF v_cle IS NOT NULL THEN
+      INSERT INTO internal.seances_registre (athlete_id, famille, cle)
+      VALUES (v_athlete, v_famille, v_cle)
+      ON CONFLICT (athlete_id, famille, cle) DO NOTHING;
+    END IF;
   EXCEPTION WHEN OTHERS THEN
-    -- L'écriture de la séance passe toujours. Aucune donnée personnelle dans
-    -- le journal : ni athlète, ni valeur, seulement la table et le code.
+    -- La séance s'enregistre quand même. Aucune donnée personnelle dans le
+    -- journal : ni athlète, ni valeur, seulement la table et le code.
+    RAISE WARNING 'BADGES_SEANCE_REGISTRE_ECHEC: séance non comptée (table %, SQLSTATE %)', TG_TABLE_NAME, SQLSTATE;
+  END;
+
+  -- 2. Les badges.
+  BEGIN
+    PERFORM internal.award_session_badges(v_athlete);
+  EXCEPTION WHEN OTHERS THEN
     RAISE WARNING 'BADGES_SEANCE_ECHEC: attribution abandonnée (table %, SQLSTATE %)', TG_TABLE_NAME, SQLSTATE;
   END;
   RETURN NULL;
 END $$;
 
 CREATE TRIGGER trg_badges_seance
-  AFTER INSERT OR UPDATE OF member_id, wod_id, submitted_at, score_type ON public.wod_scores
-  FOR EACH ROW EXECUTE FUNCTION internal.attribuer_badges_seance('member_id');
+  AFTER INSERT OR UPDATE OF member_id, wod_id, score_type ON public.wod_scores
+  FOR EACH ROW EXECUTE FUNCTION internal.attribuer_badges_seance();
 CREATE TRIGGER trg_badges_seance
   AFTER INSERT OR UPDATE OF user_id, wod_id, completed_at ON public.generated_wod_scores
-  FOR EACH ROW EXECUTE FUNCTION internal.attribuer_badges_seance('user_id');
+  FOR EACH ROW EXECUTE FUNCTION internal.attribuer_badges_seance();
 CREATE TRIGGER trg_badges_seance
   AFTER INSERT OR UPDATE OF validated_at, first_validated_at ON public.strength_sessions
-  FOR EACH ROW EXECUTE FUNCTION internal.attribuer_badges_seance('user_id');
+  FOR EACH ROW EXECUTE FUNCTION internal.attribuer_badges_seance();
 CREATE TRIGGER trg_badges_seance
-  AFTER INSERT ON public.wod_completions
-  FOR EACH ROW EXECUTE FUNCTION internal.attribuer_badges_seance('member_id');
+  AFTER INSERT OR UPDATE OF member_id, wod_id ON public.wod_completions
+  FOR EACH ROW EXECUTE FUNCTION internal.attribuer_badges_seance();
 
--- ── 5. Droits : rien d'internal n'est exécutable par un client ───────────────
-REVOKE ALL ON FUNCTION internal.seuil_semaine_active(uuid),
+-- ── 6. Droits : rien d'internal n'est exécutable par un client ───────────────
+REVOKE ALL ON FUNCTION internal.cle_seance_whiteboard(uuid, uuid),
+                       internal.seuil_semaine_active(uuid),
+                       internal.serie_max(integer, timestamptz[]),
                        internal.seances_athlete(uuid),
                        internal.plus_longue_serie_semaines(uuid),
                        internal.award_session_badges(uuid),
                        internal.attribuer_badges_seance()
   FROM PUBLIC, anon, authenticated, service_role;
 
--- ── 6. Contrôle final ────────────────────────────────────────────────────────
+-- ── 7. Contrôle final ────────────────────────────────────────────────────────
 DO $apres$
 BEGIN
   IF md5(replace(pg_get_functiondef('public.badge_condition_met(uuid, text)'::regprocedure), chr(13), ''))
@@ -392,4 +481,3 @@ BEGIN
     RAISE EXCEPTION 'BADGES_SEANCES_CONTROLE: quatre déclencheurs trg_badges_seance attendus';
   END IF;
 END $apres$;
-
