@@ -69,12 +69,31 @@ pg_dump "$PROD_DB_URL" -Fc -n public --no-owner -f athlex-prod-public-<horodatag
   contient — un nom de fichier ne prouve rien :
 
   ```bash
-  pg_restore -l athlex-prod-public-<horodatage>.dump | grep -c 'TABLE DATA'   # données
-  pg_restore -l athlex-prod-public-<horodatage>.dump | grep -ci 'ACL'         # droits
+  pg_restore -l athlex-prod-public-<horodatage>.dump | grep -cE '^[0-9]+; [0-9]+ [0-9]+ TABLE DATA '  # données
+  pg_restore -l athlex-prod-public-<horodatage>.dump | grep -cE '^[0-9]+; [0-9]+ [0-9]+ ACL '         # droits
+  pg_restore -l athlex-prod-public-<horodatage>.dump | grep -cE '^[0-9]+; [0-9]+ [0-9]+ POLICY '      # policies
   ```
 
-  Les deux comptes vont au compte rendu. Un `ACL` à zéro signifie un dump pris
+  Ces commandes comptent par **type d'entrée** de la table des matières. Une
+  ligne de `pg_restore -l` s'écrit `<id>; <tableoid> <oid> <TYPE> <schéma>
+  <nom> <propriétaire>`, et le motif ancre le type juste après les trois
+  nombres. Elles marchent telles quelles sous Git Bash (Windows) et sous Linux.
+  - `DEFAULT ACL` (les `DEFAULT PRIVILEGES` de `postgres` et `supabase_admin`)
+    n'est pas compté comme `ACL`.
+  - Un `COMMENT` posé sur une policy n'est pas compté comme `POLICY`.
+
+  Les trois comptes vont au compte rendu. Un `ACL` à zéro signifie un dump pris
   avec `--no-acl` : il faut le refaire.
+
+  On ne compare que des comptes faits avec ces commandes. Avant le 16/12/2026,
+  les rapports comptaient avec `grep -ci 'ACL'` et une recherche de `POLICY`.
+  Pour le même contenu, ces comptes donnent **6 ACL de plus** (les lignes
+  `DEFAULT ACL`) et **1 POLICY de plus** (le commentaire de
+  `schedule_templates_staff_manage`). Exemple : 531 / 349 au grep le 04/12,
+  525 / 348 par type le 16/12, pour des droits et des policies identiques
+  (contrôle du 16/12/2026, #712). Vérifié sur
+  `db-dumps/2026-12-16/athlex-prod-public-internal-20261216T155340Z.dump` :
+  145 TABLE DATA, 525 ACL, 348 POLICY.
 - `--no-owner` reste en place : le propriétaire dépend de l'instance.
 - La copie locale est supprimée après dépôt ; `PROD_DB_URL` n'est ni affichée ni
   écrite dans un fichier.
