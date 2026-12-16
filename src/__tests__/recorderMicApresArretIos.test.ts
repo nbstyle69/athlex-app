@@ -21,7 +21,8 @@ describe('RealtimeRecorderModule.swift — micro rendu après l’enregistrement
   const drop = block('private func dropMicAfterRecording() {', '// MARK: Delegate');
 
   it('reconstruit sans micro seulement une fois le fichier finalisé', () => {
-    const finish = stop.indexOf('self.assetWriter?.finishWriting {');
+    // #697 : finalisation sur le writer de cet arrêt, gardé localement.
+    const finish = stop.indexOf('writer.finishWriting {');
     const nils = stop.indexOf('self.pixelBufferAdaptor = nil', finish);
     const call = stop.indexOf('self.dropMicAfterRecording()');
     expect(finish).toBeGreaterThan(0);

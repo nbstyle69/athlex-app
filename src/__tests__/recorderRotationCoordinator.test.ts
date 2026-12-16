@@ -53,7 +53,8 @@ describe('RealtimeRecorderModule.swift — orientation demandée à iOS, pas dev
     expect(src).toMatch(/promise\.reject\(RecorderEngine\.sessionErrorCode/);
   });
 
-  it('déduit isLandscape de l’angle appliqué, pas de UIDeviceOrientation seul', () => {
+  // #697 : le calcul format + angle ne sert plus qu'au journal ; isLandscape du moteur = orientation voulue (recorderJournalWriterIos.test.ts).
+  it('calcule la sortie format + angle (journal), pas de UIDeviceOrientation seul', () => {
     expect(src).toMatch(/refreshOutputGeometry\(appliedAngle:/);
     expect(src).toMatch(/CMVideoFormatDescriptionGetDimensions/);
     expect(src).not.toMatch(/isLandscape = orientation\.isLandscape/);
