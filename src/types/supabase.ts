@@ -4567,6 +4567,32 @@ export type Database = {
           },
         ]
       }
+      message_read_markers: {
+        Row: {
+          box_id: string
+          last_seen_at: string
+          user_id: string
+        }
+        Insert: {
+          box_id: string
+          last_seen_at: string
+          user_id: string
+        }
+        Update: {
+          box_id?: string
+          last_seen_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "message_read_markers_box_id_fkey"
+            columns: ["box_id"]
+            isOneToOne: false
+            referencedRelation: "boxes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       message_replies: {
         Row: {
           box_id: string | null
@@ -8512,6 +8538,7 @@ export type Database = {
         Args: { p_error?: string; p_invitation_id: string }
         Returns: Json
       }
+      mark_messages_seen: { Args: { p_box_id: string }; Returns: string }
       materialize_box_programming: {
         Args: { p_target_monday?: string }
         Returns: number
