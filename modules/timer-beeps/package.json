@@ -1,0 +1,6 @@
+{
+  "name": "timer-beeps",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Plays the timer's beeps at given instants while the app is in the background (#715)"
+}
