@@ -137,7 +137,8 @@ BEGIN
   SELECT string_agg(policyname || '/' || cmd || '/' || array_to_string(roles, ',') || '/' || qual, ';') INTO v
     FROM pg_policies WHERE schemaname = 'public' AND tablename = 'message_read_markers';
   IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.message_read_markers'::regclass)
-     OR v IS DISTINCT FROM 'message_read_markers_select_own/SELECT/authenticated/(user_id = auth.uid())' THEN
+     -- `auth.` est omis à l'affichage quand le schéma auth est dans le search_path (image Supabase).
+     OR v IS NULL OR v !~ '^message_read_markers_select_own/SELECT/authenticated/\(user_id = (auth\.)?uid\(\)\)$' THEN
     RAISE EXCEPTION 'D0 : RLS ou règle inattendue : %', v;
   END IF;
   IF NOT (SELECT prosecdef AND proconfig = array['search_path=public, pg_temp']
