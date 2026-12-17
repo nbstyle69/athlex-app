@@ -97,11 +97,14 @@ jest.mock('../services/gamification', () => ({
   getBadgesCatalog: async () => mockState.badges,
   getEarnedBadges: async () => [],
   getStreak: async () => null,
-  isBadgeUnobtainable: (k: string) => k.startsWith('streak_'),
+  // Règle d'avant #702 par défaut (textes figés de master) ; le bloc #702 branche la vraie.
+  isBadgeUnobtainable: (k: string) => (mockState.isBadgeUnobtainable ?? ((x: string) => x.startsWith('streak_')))(k),
   incrementCounter: jest.fn(async () => {}),
   awardLevelBadge: jest.fn(async () => true),
   readBadgeQueue: async () => mockState.badgeQueue,
   clearBadgeQueue: async () => {},
+  announceUnseenBadges: async () => [],
+  EMPTY_STREAK: { current_streak: 0, longest_streak: 0, week_session_count: 0, max_sessions_per_week: 3 },
 }));
 jest.mock('../services/myProfile', () => ({
   fetchMyProfile: async () => ({ personal_records: {} }),
@@ -735,5 +738,41 @@ describe('#673 : quitter une box non active, et la suite du départ', () => {
     expect((Alert.alert as jest.Mock).mock.calls.at(-1)?.slice(0, 2)).toEqual([
       i18n.t('common.error'), i18n.t('profile.alerts.stopSubscriptionFailed'),
     ]);
+  });
+});
+
+// ── #702 : encart de la semaine lu au serveur, badges de régularité affichés ──
+describe('#702 : encart « Semaine N · x/y » et badges de régularité', () => {
+  beforeAll(async () => { await i18n.changeLanguage('fr'); });
+  beforeEach(() => {
+    mockState.isBadgeUnobtainable = jest.requireActual('../services/gamification').isBadgeUnobtainable;
+    const streakBadges = [
+      { badge_key: 'streak_1w', title: 'Semaine active', description: '3+ sessions', icon: '🔥', category: 'activity', sort_order: 5 },
+      { badge_key: 'streak_8w', title: 'Huit semaines', description: '8 semaines', icon: '🔥', category: 'activity', sort_order: 6 },
+    ];
+    mockState.badges = [...BADGES, ...streakBadges];
+    mockState.profileData = {
+      ...mockState.profileData,
+      badgesCatalog: mockState.badges,
+      earnedBadges: [...mockState.profileData.earnedBadges, { badge_key: 'streak_1w', achieved_at: '2026-12-16' }],
+      streak: { current_streak: 2, longest_streak: 5, week_session_count: 1, max_sessions_per_week: 3 },
+    };
+  });
+  afterEach(() => { delete mockState.isBadgeUnobtainable; });
+
+  it('encart : « Semaine <série en cours> » et « <séances>/<seuil> », jamais « ∞ »', async () => {
+    const r = await mount(<ProfileScreen />);
+    await pressText(r, TAB.badges);
+    const textes = collect(renderer!.root);
+    // Le titre est en capitales (style de l'encart).
+    expect(textes).toEqual(expect.arrayContaining(['SEMAINE 2', '1/3 sessions cette semaine']));
+    expect(textes.some((t) => t.includes('∞'))).toBe(false);
+  });
+
+  it('badges de régularité affichés, obtenus ou non', async () => {
+    const r = await mount(<ProfileScreen />);
+    await pressText(r, TAB.badges);
+    const textes = collect(renderer!.root);
+    expect(textes).toEqual(expect.arrayContaining(['Semaine active', 'Huit semaines']));
   });
 });

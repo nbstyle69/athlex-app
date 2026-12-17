@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View, Text, ScrollView, StyleSheet, TouchableOpacity, Image, Modal, Pressable,
-  RefreshControl, LayoutAnimation, UIManager, Platform, Animated,
+  RefreshControl, LayoutAnimation, UIManager, Platform, Animated, AppState,
 } from 'react-native';
 import {
   Trophy, User, Users, Bell, ChevronDown,
@@ -26,7 +26,7 @@ import { captureError } from '../../lib/sentry';
 import { readRows } from '../../lib/db';
 import { countUnreadChangelog } from '../../lib/changelog';
 import { formatScoreValue } from '../../utils/scoreFormat';
-import { getStreak, StreakInfo, readBadgeQueue, clearBadgeQueue, BadgeQueueItem } from '../../services/gamification';
+import { getStreak, StreakInfo, EMPTY_STREAK, readBadgeQueue, clearBadgeQueue, announceUnseenBadges, BadgeQueueItem } from '../../services/gamification';
 import AutoScrollCarousel from '../../components/AutoScrollCarousel';
 import { AxButton, AxCard, AxCounterBadge, AxIconButton, AxStatusDot, withAlpha } from '../../components/ax';
 import InteractiveTour from '../../components/InteractiveTour';
@@ -65,7 +65,7 @@ export default function HomeScreen() {
   const [recentScores,   setRecentScores]   = useState<RecentScore[]>([]);
   const [rank,           setRank]           = useState<number | null>(null);
   const [news,           setNews]           = useState<HomeNews | null>(null);
-  const [streak,         setStreak]         = useState<StreakInfo>({ current_streak: 0, longest_streak: 0, week_session_count: 0, week_start: '', max_sessions_per_week: null });
+  const [streak,         setStreak]         = useState<StreakInfo>(EMPTY_STREAK);
   const [pendingFriends, setPendingFriends] = useState(0);
   const [unreadAccepted, setUnreadAccepted] = useState(0);
   const [unreadChangelog, setUnreadChangelog] = useState(0);
@@ -87,13 +87,15 @@ export default function HomeScreen() {
   // ── Badge unlock popup
   const [badgePopup, setBadgePopup] = useState<BadgeQueueItem | null>(null);
   const badgeQueueRef = useRef<BadgeQueueItem[]>([]);
+  const badgePopupShownRef = useRef(false);
   const popupAnim    = useRef(new Animated.Value(120)).current;
   const popupOpacity = useRef(new Animated.Value(0)).current;
   const popupProgress = useRef(new Animated.Value(0)).current;
   const popupTimer   = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   function showNextBadge() {
-    if (badgeQueueRef.current.length === 0) { setBadgePopup(null); return; }
+    if (badgeQueueRef.current.length === 0) { badgePopupShownRef.current = false; setBadgePopup(null); return; }
+    badgePopupShownRef.current = true;
     const item = badgeQueueRef.current.shift()!;
     setBadgePopup(item);
     popupAnim.setValue(120);
@@ -123,7 +125,7 @@ export default function HomeScreen() {
 
       const rankValue = await fetchEloRank(user.elo ?? 0);
       const newsValue = await fetchHomeNews(currentBox?.id);
-      const streakData = await getStreak(user.id, currentBox?.id);
+      const streakData = await getStreak();
 
       const unreadCl = await countUnreadChangelog(user.id, { screen: 'Home', action: 'countUnreadChangelog' });
 
@@ -366,19 +368,32 @@ export default function HomeScreen() {
     return () => { supabase.removeChannel(channel); };
   }, [user]);
 
+  // Alerte « badge obtenu » : badges non vus (dont ceux posés par le serveur)
+  // mis en file, puis la file affichée à la suite d'une fenêtre déjà ouverte.
+  const showBadgeQueue = useCallback(async (withPopup: boolean) => {
+    if (!user) return;
+    await announceUnseenBadges(user.id);
+    if (!withPopup) return;
+    const q = await readBadgeQueue(user.id);
+    if (q.length > 0) {
+      await clearBadgeQueue(user.id);
+      badgeQueueRef.current.push(...q);
+      if (!badgePopupShownRef.current) showNextBadge();
+    }
+  }, [user?.id]);
+
   useFocusEffect(
-    useCallback(() => {
-      if (!user) return;
-      // Check badge queue
-      readBadgeQueue(user.id).then(async (q) => {
-        if (q.length > 0) {
-          await clearBadgeQueue(user.id);
-          badgeQueueRef.current = q;
-          showNextBadge();
-        }
-      });
-    }, [user?.id])
+    useCallback(() => { showBadgeQueue(true); }, [showBadgeQueue])
   );
+
+  // Retour au premier plan : notification tout de suite ; la fenêtre, si
+  // l'Accueil est à l'écran, sinon à sa prochaine ouverture.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') showBadgeQueue(navigation.isFocused());
+    });
+    return () => sub.remove();
+  }, [showBadgeQueue, navigation]);
 
   useFocusEffect(
     useCallback(() => {
@@ -472,7 +487,7 @@ export default function HomeScreen() {
                 <Flame size={14} color={c.warning} />
                 <Text style={S.heroStatNum} numberOfLines={1} testID="home-stat-value">{streak.current_streak}</Text>
               </View>
-              <Text style={S.heroStatLabel} numberOfLines={1}>{t('home.perWeek', { done: streak.week_session_count, max: streak.max_sessions_per_week ?? '∞' })}</Text>
+              <Text style={S.heroStatLabel} numberOfLines={1}>{t('home.perWeek', { done: streak.week_session_count, max: streak.max_sessions_per_week })}</Text>
             </View>
             <View style={S.heroStat}>
               <Text style={S.heroStatNum} numberOfLines={1} testID="home-stat-value">{user?.wins ?? 0}</Text>

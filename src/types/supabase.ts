@@ -179,6 +179,7 @@ export type Database = {
           athlete_id: string | null
           badge_key: string
           id: string
+          seen_at: string | null
         }
         Insert: {
           achieved_at?: string | null
@@ -8538,11 +8539,13 @@ export type Database = {
         Args: { p_error?: string; p_invitation_id: string }
         Returns: Json
       }
+      mark_badges_seen: { Args: { p_keys: string[] }; Returns: string[] }
       mark_messages_seen: { Args: { p_box_id: string }; Returns: string }
       materialize_box_programming: {
         Args: { p_target_monday?: string }
         Returns: number
       }
+      my_session_week: { Args: never; Returns: Json }
       my_box_plan_status: {
         Args: { p_box_id: string }
         Returns: {

@@ -35,15 +35,15 @@ async function getBadgeTitle(key: string): Promise<{ title: string; icon: string
 // ── Badges sans source d'attribution ────────────────────────────────
 // claim_badge (20261018) ne peut poser que les badges dont le serveur sait
 // revérifier la condition. Ceux-ci s'appuient sur des compteurs que leur
-// porteur peut écrire (profiles.total_*, athlete_streaks) ou sur un état qui
-// n'est matérialisé nulle part (fin du tutoriel) : personne ne peut les
-// obtenir tant que le lot gamification serveur n'existe pas. On ne les
-// affiche donc pas, sauf à un porteur historique.
+// porteur peut écrire (profiles.total_*) ou sur un état qui n'est matérialisé
+// nulle part (fin du tutoriel) : personne ne peut les obtenir tant que le lot
+// gamification serveur n'existe pas. On ne les affiche donc pas, sauf à un
+// porteur historique. Les streak_* sont posés par le serveur depuis #702
+// (20270177) : ils sont affichés.
 export function isBadgeUnobtainable(badgeKey: string): boolean {
   return badgeKey === 'timer_50'
     || badgeKey === 'wod_gen_100'
-    || badgeKey === 'first_step'
-    || badgeKey.startsWith('streak_');
+    || badgeKey === 'first_step';
 }
 
 // ── Badge unlock queue (for HomeScreen popup) ────────────────────────
@@ -80,13 +80,18 @@ export interface EarnedBadge {
   achieved_at: string;
 }
 
+/** La semaine de l'athlète connecté, telle que la calcule my_session_week() (#702). */
 export interface StreakInfo {
+  /** Semaines actives consécutives : jusqu'à la semaine en cours si elle est déjà active, sinon jusqu'à la précédente. */
   current_streak: number;
   longest_streak: number;
+  /** Séances de la semaine en cours (semaine ISO, heure de Paris). */
   week_session_count: number;
-  week_start: string;
-  max_sessions_per_week: number | null;
+  /** Séances qui rendent une semaine active (formule de l'adhésion, 3 par défaut). */
+  max_sessions_per_week: number;
 }
+
+export const EMPTY_STREAK: StreakInfo = { current_streak: 0, longest_streak: 0, week_session_count: 0, max_sessions_per_week: 3 };
 
 export { MOVEMENT_BADGE_PREFIX, CARDIO_BADGE_PREFIX, badgePrefixFor } from '../utils/movementBadgeKeys';
 export type { MovementUnit } from '../utils/movementBadgeKeys';
@@ -189,21 +194,84 @@ export async function getEarnedBadges(userId: string): Promise<EarnedBadge[]> {
   return (data ?? []) as unknown as EarnedBadge[];
 }
 
-export async function getStreak(userId: string, boxId?: string): Promise<StreakInfo> {
-  const { data } = await supabase
-    .from('athlete_streaks')
-    .select('*')
-    .eq('athlete_id', userId)
-    .single();
-
-  // Fetch the user's plan limit for the current box
-  let maxSessions: number | null = null;
-  if (boxId) {
-    maxSessions = await getMyPlanMaxSessions(boxId);
+// La semaine de l'athlète connecté, calculée par le serveur sur les séances
+// enregistrées en base (registre de 20270177, semaine ISO à l'heure de Paris,
+// seuil de la formule). athlete_streaks n'est plus lu ici.
+export async function getStreak(): Promise<StreakInfo> {
+  const { data, error } = await supabase.rpc('my_session_week');
+  const w = data as { seuil: number; seances_semaine: number; serie_en_cours: number; meilleure_serie: number } | null;
+  if (error || !w) {
+    if (error) captureError(error, { service: 'gamification', action: 'getStreak' });
+    return EMPTY_STREAK;
   }
+  return {
+    current_streak: w.serie_en_cours,
+    longest_streak: w.meilleure_serie,
+    week_session_count: w.seances_semaine,
+    max_sessions_per_week: w.seuil,
+  };
+}
 
-  if (!data) return { current_streak: 0, longest_streak: 0, week_session_count: 0, week_start: '', max_sessions_per_week: maxSessions };
-  return { ...data, max_sessions_per_week: maxSessions } as StreakInfo;
+// ── Alerte « badge obtenu » ─────────────────────────────────────────
+// Fenêtre de l'Accueil (file AsyncStorage), vibration et notification locale.
+async function announceBadge(userId: string, badgeKey: string): Promise<void> {
+  try {
+    const { title, icon, description } = await getBadgeTitle(badgeKey);
+    const raw = await AsyncStorage.getItem(`@athlex:badge_queue_${userId}`);
+    const q: BadgeQueueItem[] = raw ? JSON.parse(raw) : [];
+    q.push({ badge_key: badgeKey, title, icon, description });
+    await AsyncStorage.setItem(`@athlex:badge_queue_${userId}`, JSON.stringify(q));
+  } catch (_e) { }
+
+  try {
+    hapticHeavy();
+    if (!(await isLocalCategoryEnabled('badge_unlocks'))) return;
+    const { title, icon } = await getBadgeTitle(badgeKey);
+    await Notifications.scheduleNotificationAsync({
+      content: {
+        title: `${icon} ${i18n.t('onboarding.slides.badge.title')}`,
+        body: title,
+        data: { type: 'badge_unlock', badgeKey },
+      },
+      trigger: null, // immediate
+    });
+  } catch (e) { captureError(e, { service: 'gamification', action: 'badgeNotification', badgeKey }); }
+}
+
+// Marque vus les badges de l'appelant et rend ceux que le serveur vient de
+// marquer. Seul un badge rendu ici est annoncé : deux appels concurrents
+// (deux appareils, claim_badge et retour au premier plan) n'annoncent jamais
+// deux fois le même badge. En cas d'échec, rien n'est annoncé : le badge reste
+// non vu et sera annoncé au prochain passage.
+async function markBadgesSeen(keys: string[]): Promise<string[]> {
+  const { data, error } = await supabase.rpc('mark_badges_seen', { p_keys: keys });
+  if (error) {
+    captureError(error, { service: 'gamification', action: 'markBadgesSeen' });
+    return [];
+  }
+  return data ?? [];
+}
+
+/**
+ * Annonce les badges de l'athlète encore non vus (seen_at nul), dont ceux
+ * posés par le serveur : à l'ouverture de l'Accueil et au retour au premier
+ * plan. Rend les clés annoncées.
+ */
+export async function announceUnseenBadges(userId: string): Promise<string[]> {
+  const { data, error } = await supabase
+    .from('athlete_badges')
+    .select('badge_key')
+    .eq('athlete_id', userId)
+    .is('seen_at', null);
+  if (error) {
+    captureError(error, { service: 'gamification', action: 'readUnseenBadges' });
+    return [];
+  }
+  const keys = (data ?? []).map(b => b.badge_key);
+  if (!keys.length) return [];
+  const marked = await markBadgesSeen(keys);
+  for (const key of marked) await announceBadge(userId, key);
+  return marked;
 }
 
 // ── Award badge (idempotent) ────────────────────────────────────────
@@ -227,38 +295,18 @@ async function awardBadge(userId: string, badgeKey: string): Promise<boolean> {
     const { data, error } = await supabase.rpc('claim_badge', { p_badge_key: badgeKey });
     if (error) return false;
     if (!(data as { awarded?: boolean } | null)?.awarded) return false;
-  } else {
-    // Chemin owner (crédit de score, clôture) : scopé par is_box_admin_of_athlete().
-    const { error } = await supabase
-      .from('athlete_badges')
-      .insert({ athlete_id: userId, badge_key: badgeKey });
-    if (error) return false;
+    // Badge marqué vu avant d'être annoncé : l'alerte des badges non vus ne
+    // le reprendra pas.
+    if ((await markBadgesSeen([badgeKey])).includes(badgeKey)) await announceBadge(userId, badgeKey);
+    return true;
   }
 
-  // Queue badge for HomeScreen popup
-  try {
-    const { title, icon, description } = await getBadgeTitle(badgeKey);
-    const raw = await AsyncStorage.getItem(`@athlex:badge_queue_${userId}`);
-    const q: BadgeQueueItem[] = raw ? JSON.parse(raw) : [];
-    q.push({ badge_key: badgeKey, title, icon, description });
-    await AsyncStorage.setItem(`@athlex:badge_queue_${userId}`, JSON.stringify(q));
-  } catch (_e) { }
-
-  // Send local notification + haptic for badge unlock
-  try {
-    hapticHeavy();
-    if (!(await isLocalCategoryEnabled('badge_unlocks'))) return true;
-    const { title, icon } = await getBadgeTitle(badgeKey);
-    await Notifications.scheduleNotificationAsync({
-      content: {
-        title: `${icon} ${i18n.t('onboarding.slides.badge.title')}`,
-        body: title,
-        data: { type: 'badge_unlock', badgeKey },
-      },
-      trigger: null, // immediate
-    });
-  } catch (e) { captureError(e, { service: 'gamification', action: 'badgeNotification', badgeKey }); }
-
+  // Chemin owner (crédit de score, clôture) : scopé par is_box_admin_of_athlete().
+  const { error } = await supabase
+    .from('athlete_badges')
+    .insert({ athlete_id: userId, badge_key: badgeKey });
+  if (error) return false;
+  await announceBadge(userId, badgeKey);
   return true;
 }
 

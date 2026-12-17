@@ -26,7 +26,7 @@ import { errorMessage } from '../../utils/refusals';
 import i18n, { setLanguage } from '../../i18n';
 import { LevelColors } from '../../theme/designTokens';
 import { spacing, borderRadius, typography, shadows } from '../../theme/designTokens';
-import { getBadgesCatalog, getEarnedBadges, getStreak, isBadgeUnobtainable, BadgeDef, EarnedBadge, StreakInfo } from '../../services/gamification';
+import { getBadgesCatalog, getEarnedBadges, getStreak, isBadgeUnobtainable, BadgeDef, EarnedBadge, StreakInfo, EMPTY_STREAK } from '../../services/gamification';
 import { fetchMyProfile, fetchMyPersonalRecords } from '../../services/myProfile';
 import { HomeStackParamList } from '../../navigation';
 import { Program, Gender, AthleteLevel } from '../../types';
@@ -158,7 +158,7 @@ export default function ProfileScreen() {
   // ── Badges & streaks
   const [badgesCatalog, setBadgesCatalog] = useState<BadgeDef[]>([]);
   const [earnedBadges, setEarnedBadges] = useState<EarnedBadge[]>([]);
-  const [streak, setStreak] = useState<StreakInfo>({ current_streak: 0, longest_streak: 0, week_session_count: 0, week_start: '', max_sessions_per_week: null });
+  const [streak, setStreak] = useState<StreakInfo>(EMPTY_STREAK);
   // ── Friends
   const [friends, setFriends] = useState<Array<{ id: string; username: string; level: string; avatar_url?: string }>>([]);
   // ── PR editing
@@ -317,7 +317,7 @@ export default function ProfileScreen() {
         fetchMyPersonalRecords(),
         getBadgesCatalog(),
         getEarnedBadges(user.id),
-        getStreak(user.id, currentBox?.id),
+        getStreak(),
         supabase.from('friendships').select('requester_id, addressee_id, requester:profiles!requester_id(id, username, level, avatar_url), addressee:profiles!addressee_id(id, username, level, avatar_url)').or(`requester_id.eq.${user.id},addressee_id.eq.${user.id}`).eq('status', 'accepted'),
         // Dedicated column; errors (data null) if the migration hasn't run yet.
         supabase.from('profiles').select('featured_badges').eq('id', user.id).maybeSingle(),
@@ -992,9 +992,9 @@ export default function ProfileScreen() {
               <Flame color={theme.ax.orange} size={32} />
               <View style={{ flex: 1 }}>
                 <Text style={S.streakTitle}>{t('profile.badges.week', { count: streak.current_streak })}</Text>
-                <Text style={S.streakSub}>{t('profile.badges.sessionsThisWeek', { done: streak.week_session_count, total: streak.max_sessions_per_week ?? '∞' })}</Text>
+                <Text style={S.streakSub}>{t('profile.badges.sessionsThisWeek', { done: streak.week_session_count, total: streak.max_sessions_per_week })}</Text>
                 <View style={S.streakBar}>
-                  <View style={[S.streakBarFill, { width: `${Math.min(100, (streak.week_session_count / (streak.max_sessions_per_week ?? 3)) * 100)}%` }]} />
+                  <View style={[S.streakBarFill, { width: `${Math.min(100, (streak.week_session_count / streak.max_sessions_per_week) * 100)}%` }]} />
                 </View>
               </View>
             </AxCard>
