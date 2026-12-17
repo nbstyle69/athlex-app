@@ -39,6 +39,7 @@ jest.mock('expo-blur', () => ({ BlurView: 'BlurView' }));
 jest.mock('../components/InteractiveTour', () => () => null);
 jest.mock('../services/gamification', () => ({
   getStreak: jest.fn(), readBadgeQueue: async () => [], clearBadgeQueue: async () => {},
+  announceUnseenBadges: async () => [], EMPTY_STREAK: { current_streak: 0, longest_streak: 0, week_session_count: 0, max_sessions_per_week: 3 },
 }));
 jest.mock('../lib/supabase', () => {
   const chain: Record<string, unknown> = {};

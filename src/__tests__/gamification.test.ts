@@ -49,6 +49,9 @@ jest.mock('../lib/sentry', () => ({
 
 import {
   isBadgeUnobtainable,
+  getStreak,
+  announceUnseenBadges,
+  EMPTY_STREAK,
   readBadgeQueue,
   clearBadgeQueue,
   checkAndAwardBadges,
@@ -241,13 +244,19 @@ describe('checkAndAwardBadges', () => {
 
 describe('isBadgeUnobtainable', () => {
   it('flags the client-counter and tutorial badges', () => {
-    ['timer_50', 'wod_gen_100', 'first_step', 'streak_1w', 'streak_26w']
+    ['timer_50', 'wod_gen_100', 'first_step']
       .forEach(k => expect(isBadgeUnobtainable(k)).toBe(true));
   });
 
   it('leaves every server-verifiable and owner-credited badge visible', () => {
     ['level_scaled', 'level_pro', 'first_score', 'first_win', 'podium',
      'champion_5', 'veteran_10', 'social_5', 'chatty_50', 'mv_thrusters_100']
+      .forEach(k => expect(isBadgeUnobtainable(k)).toBe(false));
+  });
+
+  // #702 : les badges de régularité sont posés par le serveur (20270177).
+  it('shows every streak badge', () => {
+    ['streak_1w', 'streak_3w', 'streak_8w', 'streak_16w', 'streak_26w']
       .forEach(k => expect(isBadgeUnobtainable(k)).toBe(false));
   });
 });
@@ -307,7 +316,8 @@ describe('badge claimed by the athlete themselves', () => {
   });
 
   it('goes through claim_badge instead of inserting from the client session', async () => {
-    supabase.rpc.mockResolvedValue({ data: { ok: true, awarded: true }, error: null });
+    supabase.rpc.mockImplementation(async (fn: string, args: { p_keys?: string[] }) =>
+      fn === 'mark_badges_seen' ? { data: args.p_keys, error: null } : { data: { ok: true, awarded: true }, error: null });
     const result = await checkAndAwardBadges('user-1', { total_scores_submitted: 1 });
     expect(supabase.rpc).toHaveBeenCalledWith('claim_badge', { p_badge_key: 'first_score' });
     expect(result).toContain('first_score');
@@ -469,5 +479,140 @@ describe('logMovementReps par unité', () => {
     expect(awarded.sort()).toEqual(['mv_row_500', 'mv_row_m_10000', 'mv_thrusters_100']);
     // 12 600 « reps » de Row en cal + m n'atteignent pas mv_total_10k : seules les 150 reps comptent.
     expect(awarded).not.toContain('mv_total_10k');
+  });
+});
+
+// ── #702 : la semaine lue au serveur ──────────────────────────────────────────
+
+describe('getStreak (my_session_week)', () => {
+  const { supabase } = require('../lib/supabase');
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    supabase.from.mockImplementation(() => makeChain());
+  });
+
+  it('maps the server week and never reads athlete_streaks', async () => {
+    supabase.rpc.mockResolvedValue({ data: { seuil: 2, seances_semaine: 1, serie_en_cours: 4, meilleure_serie: 6 }, error: null });
+    expect(await getStreak()).toEqual({ current_streak: 4, longest_streak: 6, week_session_count: 1, max_sessions_per_week: 2 });
+    expect(supabase.rpc).toHaveBeenCalledWith('my_session_week');
+    expect(supabase.from).not.toHaveBeenCalledWith('athlete_streaks');
+  });
+
+  it('always gives a number of sessions to reach (no « ∞ »), even when the call fails', async () => {
+    supabase.rpc.mockResolvedValue({ data: null, error: { message: 'réseau' } });
+    const s = await getStreak();
+    expect(s).toEqual(EMPTY_STREAK);
+    expect(s.max_sessions_per_week).toBe(3);
+  });
+});
+
+// ── #702 : alerte « badge obtenu » sur les badges non vus ─────────────────────
+
+describe('alerte badge obtenu (seen_at)', () => {
+  const { supabase } = require('../lib/supabase');
+  const Notifications = require('expo-notifications');
+  // Faux serveur : badges de l'athlète et leur seen_at ; mark_badges_seen ne
+  // rend que ce qu'il marque vraiment (non vus de l'appelant).
+  let badges: { badge_key: string; seen_at: string | null }[];
+  let store: Record<string, string>;
+  let claimAwarded: boolean;
+
+  const announced = () => (Notifications.scheduleNotificationAsync as jest.Mock).mock.calls.map(c => c[0].content.data.badgeKey);
+  const queued = () => JSON.parse(store['@athlex:badge_queue_user-1'] ?? '[]').map((b: BadgeQueueItem) => b.badge_key);
+  const markCalls = () => (supabase.rpc as jest.Mock).mock.calls.filter(c => c[0] === 'mark_badges_seen').map(c => c[1].p_keys);
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    store = {};
+    claimAwarded = true;
+    badges = [{ badge_key: 'streak_1w', seen_at: null }, { badge_key: 'streak_3w', seen_at: null }, { badge_key: 'first_win', seen_at: '2026-12-01T10:00:00Z' }];
+    (AsyncStorage.getItem as jest.Mock).mockImplementation(async (k: string) => store[k] ?? null);
+    (AsyncStorage.setItem as jest.Mock).mockImplementation(async (k: string, v: string) => { store[k] = v; });
+    supabase.auth.getSession.mockResolvedValue({ data: { session: { user: { id: 'user-1' } } } });
+    supabase.from.mockImplementation((table: string) => makeChain(table === 'athlete_badges' ? {
+      is: jest.fn((col: string, val: null) => Promise.resolve({
+        data: col === 'seen_at' && val === null ? badges.filter(b => b.seen_at === null).map(b => ({ badge_key: b.badge_key })) : [],
+        error: null,
+      })),
+    } : {}));
+    supabase.rpc.mockImplementation(async (fn: string, args: { p_keys?: string[] }) => {
+      if (fn === 'mark_badges_seen') {
+        const marked = badges.filter(b => b.seen_at === null && (args.p_keys ?? []).includes(b.badge_key));
+        marked.forEach(b => { b.seen_at = '2026-12-17T20:00:00Z'; });
+        return { data: marked.map(b => b.badge_key).sort(), error: null };
+      }
+      if (fn === 'claim_badge') {
+        if (!claimAwarded) return { data: { ok: true, awarded: false }, error: null };
+        badges.push({ badge_key: 'first_score', seen_at: null });
+        return { data: { ok: true, awarded: true }, error: null };
+      }
+      return { data: null, error: null };
+    });
+  });
+
+  afterAll(() => {
+    supabase.auth.getSession.mockResolvedValue({ data: { session: { user: { id: 'owner-1' } } } });
+  });
+
+  it('announces each unseen badge once (window queue + local notification), then marks them seen', async () => {
+    expect(await announceUnseenBadges('user-1')).toEqual(['streak_1w', 'streak_3w']);
+    expect(markCalls()).toEqual([['streak_1w', 'streak_3w']]);
+    expect(announced()).toEqual(['streak_1w', 'streak_3w']);
+    expect(queued()).toEqual(['streak_1w', 'streak_3w']);
+    expect(badges.every(b => b.seen_at !== null)).toBe(true);
+  });
+
+  it('never alerts twice: a second pass (foreground, Home again) finds nothing', async () => {
+    await announceUnseenBadges('user-1');
+    expect(await announceUnseenBadges('user-1')).toEqual([]);
+    expect(announced()).toEqual(['streak_1w', 'streak_3w']);
+    expect(markCalls()).toHaveLength(1);
+  });
+
+  it('does not alert for a badge already seen', async () => {
+    badges = [{ badge_key: 'first_win', seen_at: '2026-12-01T10:00:00Z' }];
+    expect(await announceUnseenBadges('user-1')).toEqual([]);
+    expect(announced()).toEqual([]);
+    expect(markCalls()).toEqual([]);
+  });
+
+  it('only alerts for the badges the server actually marked (another device got the rest)', async () => {
+    const realRpc = supabase.rpc.getMockImplementation();
+    supabase.rpc.mockImplementation(async (fn: string, args: { p_keys?: string[] }) => {
+      if (fn === 'mark_badges_seen') badges[0].seen_at = '2026-12-17T19:59:00Z'; // marqué ailleurs entre-temps
+      return realRpc(fn, args);
+    });
+    expect(await announceUnseenBadges('user-1')).toEqual(['streak_3w']);
+    expect(announced()).toEqual(['streak_3w']);
+  });
+
+  it('does not alert when mark_badges_seen fails (the badge stays unseen for the next pass)', async () => {
+    supabase.rpc.mockResolvedValue({ data: null, error: { message: 'réseau' } });
+    expect(await announceUnseenBadges('user-1')).toEqual([]);
+    expect(announced()).toEqual([]);
+    expect(badges.filter(b => b.seen_at === null)).toHaveLength(2);
+  });
+
+  it('claim_badge → awarded marks the badge seen and alerts once; the unseen pass does not repeat it', async () => {
+    badges = [];
+    const result = await checkAndAwardBadges('user-1', { total_scores_submitted: 1 });
+    expect(result).toEqual(['first_score']);
+    expect(markCalls()).toEqual([['first_score']]);
+    expect(announced()).toEqual(['first_score']);
+    expect(await announceUnseenBadges('user-1')).toEqual([]);
+    expect(announced()).toEqual(['first_score']);
+  });
+
+  it('claim_badge → awarded but already marked elsewhere: no second alert', async () => {
+    badges = [];
+    const realRpc = supabase.rpc.getMockImplementation();
+    supabase.rpc.mockImplementation(async (fn: string, args: { p_keys?: string[] }) => {
+      const r = await realRpc(fn, args);
+      if (fn === 'claim_badge') badges.forEach(b => { b.seen_at = '2026-12-17T19:59:00Z'; });
+      return r;
+    });
+    expect(await checkAndAwardBadges('user-1', { total_scores_submitted: 1 })).toEqual(['first_score']);
+    expect(announced()).toEqual([]);
   });
 });
