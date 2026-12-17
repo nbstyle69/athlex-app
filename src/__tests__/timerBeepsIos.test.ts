@@ -25,10 +25,10 @@ describe('timer-beeps iOS — configuration (#715)', () => {
     expect(app.expo.ios.infoPlist.UIBackgroundModes).toEqual(['audio']);
   });
 
-  it('module local iOS seul, autolié depuis modules/ (Android dans sa propre PR)', () => {
-    expect(JSON.parse(read(MOD, 'expo-module.config.json'))).toEqual({
-      platforms: ['ios'], ios: { modules: ['TimerBeepsModule'] },
-    });
+  it('module local autolié depuis modules/ : TimerBeepsModule côté iOS (Android ajouté par la PR I)', () => {
+    const cfg = JSON.parse(read(MOD, 'expo-module.config.json'));
+    expect(cfg.platforms).toContain('ios');
+    expect(cfg.ios).toEqual({ modules: ['TimerBeepsModule'] });
     expect(read(MOD, 'ios', 'TimerBeeps.podspec')).toContain("s.source_files = '**/*.{h,m,swift}'");
   });
 
