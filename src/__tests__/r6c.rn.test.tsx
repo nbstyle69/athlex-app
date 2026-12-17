@@ -271,6 +271,7 @@ describe('R6c : logique du chrono', () => {
     // #691 : avancement d'une seconde extrait dans lib/timerEngine.ts, appliqué seconde par seconde au retour d'arrière-plan (rattrapage sans bip, fin au temps théorique), décompte à l'horloge, écouteur AppState ; même suite d'états et de bips au premier plan (timerEngine.test.ts, timerRattrapage.rn.test.tsx).
     // #695 : avec caméra, l'aperçu pose allowsRecordingIOS: false (lecture seule mélangée, comme le natif) ; seul handleStartRecording passe à allowsRecordingIOS: mic (r6cOptionsVideo.rn.test.tsx).
     // #693 : bips d'arrière-plan planifiés depuis bgBeepSchedule (calendrier tiré du moteur, report du décompte, Splits round par round, replanification au début réel d'un bloc) ; l'écran ne fait que planifier / annuler (bgBeepSchedule.test.ts, timerBipsArrierePlan.rn.test.tsx).
-    expect(sha).toBe('24f8ea19999daaac8428a05ae5f118ef34aac7eb239d3c5697907905aef09110');
+    // #715 : bips d'arrière-plan joués par le module natif timer-beeps quand il est présent — planifiés au passage hors du premier plan depuis l'état réel du moteur (bgNativeBeeps, décompte compris), écran muet pendant ce temps et à la seconde déjà due au retour, annulés au retour, à l'arrêt, à la réinitialisation, à la fermeture et au démontage (pas à la fin en arrière-plan : le natif finit seul après le bip de fin), repli immédiat sur les notifications si le module refuse ; module absent : notifications à l'identique (timerBipsNatif.rn.test.tsx, timerBeepsNative.rn.test.tsx, bgBeepSchedule.test.ts).
+    expect(sha).toBe('706425d77f49a142f1c25a1f1b0c3a73cb20faabfbfe093949cb4d719ca941e3');
   });
 });

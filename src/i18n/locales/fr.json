@@ -2393,6 +2393,11 @@
     "playback": {
       "pause": "Pause",
       "play": "Lecture"
+    },
+    "bgBeeps": {
+      "channelName": "Chrono",
+      "title": "Chrono en cours",
+      "text": "Les bips continuent en arrière-plan."
     }
   },
   "wodTypes": {

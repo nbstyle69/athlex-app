@@ -29,7 +29,8 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { HomeStackParamList, SeqBlock } from '../../navigation';
 import { blockDurationSec } from '../../utils/wodToTimer';
 import { advance, advanceCountdown, blockDone, initBlock, type StepResult, type TimerConfig, type TimerState } from '../../lib/timerEngine';
-import { bgBeepSchedule } from '../../lib/bgBeepSchedule';
+import { bgBeepSchedule, bgNativeBeeps } from '../../lib/bgBeepSchedule';
+import { timerBeepsModule } from '../../lib/timerBeepsNative';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { appTimerThemeId, ensureContrast, inkOn, inkOnSecondary, TIMER_THEMES } from '../../theme/timerInk';
@@ -107,6 +108,12 @@ function resolveDisplayOpts(opts: TimerDisplayOpts, mode: 'light' | 'dark' | und
 
 const VIBRATE_TICK_MS = 40;
 const VIBRATE_GO_MS = 200;
+/** Décompte : bips dès 5 sur Android (5, 4, 3, 2, 1 + go à 0), dès 3 sur iOS. */
+const countdownTickFrom = () => (Platform.OS === 'android' ? 5 : 3);
+/** Retour au premier plan (#715) : seconde due dans moins de ce délai = laissée au natif. */
+const RETURN_GUARD_MS = 150;
+/** … et ses bips coupés à l'écran jusqu'à ce délai après son instant (tick JS en retard). */
+const LATE_TICK_MS = 500;
 
 // ─── Décompte (#547) : anneau fin et fixe, chiffre qui grossit et s'efface à chaque seconde ─────
 /** Diamètre de l'anneau : part du côté court de l'écran (plafonné en paysage par la zone libre). */
@@ -767,6 +774,19 @@ export default function TimerRunScreen() {
   const timerStopOffsetRef = useRef<number | null>(null);
   const bgNotifIdsRef = useRef<string[]>([]);
   const bgGenRef = useRef(0);
+  // #715 : module natif des bips d'arrière-plan. Absent (binaires sans lui) ou chrono
+  // avec vidéo : null, et les notifications restent à l'identique.
+  const nativeBeeps = useMemo(() => (withCamera ? null : timerBeepsModule()), []);
+  /** Le natif bipe à la place de l'écran (app hors du premier plan). */
+  const nativeOnRef = useRef(false);
+  /** Module présent mais planification refusée : repli sur les notifications jusqu'au retour. */
+  const bgFallbackRef = useRef(false);
+  /** Retour au premier plan : bips du moteur coupés jusque-là (seconde déjà jouée par le natif). */
+  const screenMuteUntilRef = useRef(0);
+  /** Décompte : valeur restante à la dernière seconde appliquée. */
+  const cdCountRef = useRef(0);
+  const phaseRef = useRef<Phase>(phase);
+  phaseRef.current = phase;
 
   useEffect(() => {
     if (!withTimestamp) return;
@@ -911,6 +931,73 @@ export default function TimerRunScreen() {
       } catch {}
     }
   }
+
+  /** Notifications de bip : sans module natif (à l'identique), ou en repli quand il a refusé. */
+  function notifBeeps() {
+    return !nativeBeeps || bgFallbackRef.current;
+  }
+
+  /**
+   * L'app quitte le premier plan (#715) : le natif bipe à la place de l'écran, aux instants
+   * tirés du moteur à partir de son état réel (et du décompte en cours). Bips coupés par
+   * l'utilisateur : rien. Refus du natif : repli immédiat sur les notifications.
+   */
+  function leaveForeground() {
+    if (!nativeBeeps || nativeOnRef.current || bgFallbackRef.current) return;
+    const ph = phaseRef.current;
+    if (ph !== 'running' && ph !== 'countdown') return;
+    const o = displayOptsRef.current;
+    const volume = o.beepVolume ?? 1;
+    if (!o.bipsEnabled || volume <= 0) return;
+    const elapsedMs = Math.max(0, Date.now() - lastTickTimeRef.current);
+    const files = beepFilesRef.current;
+    let ok = false;
+    if (files && soundReadyRef.current) {
+      const beeps = bgNativeBeeps(engineCfg(), readEngine(), elapsedMs,
+        ph === 'countdown' ? { count: cdCountRef.current, tickFrom: countdownTickFrom() } : undefined);
+      if (beeps.length === 0) return;
+      try {
+        ok = nativeBeeps.schedule(beeps, {
+          sounds: files, volume,
+          notification: {
+            channelName: t('timer.bgBeeps.channelName'), title: t('timer.bgBeeps.title'), text: t('timer.bgBeeps.text'),
+          },
+        }) === true;
+      } catch (e) { captureError(e, { screen: 'TimerRun', action: 'nativeBeepsSchedule' }); }
+    }
+    if (ok) { nativeOnRef.current = true; return; }
+    bgFallbackRef.current = true;
+    if (ph === 'running') scheduleBgBeeps(elapsedMs / 1000);
+  }
+
+  /**
+   * Retour au premier plan (#715) : le natif est annulé avant que l'écran reprenne. Si la
+   * seconde suivante est déjà due (ou presque), le natif l'a jouée ou allait la jouer :
+   * l'écran ne la rejoue pas (aucun plutôt que deux).
+   */
+  function returnToForeground() {
+    if (nativeOnRef.current) {
+      stopNativeBeeps();
+      const due = lastTickTimeRef.current + 1000;
+      if (due <= Date.now() + RETURN_GUARD_MS) screenMuteUntilRef.current = due + LATE_TICK_MS;
+    }
+    if (bgFallbackRef.current) { bgFallbackRef.current = false; cancelBgBeeps(); }
+  }
+
+  function stopNativeBeeps() {
+    nativeOnRef.current = false;
+    try { nativeBeeps?.cancel(); } catch (e) { captureError(e, { screen: 'TimerRun', action: 'nativeBeepsCancel' }); }
+  }
+
+  // Avant l'écouteur du moteur (effet de phase, plus bas) : au retour, le natif est
+  // annulé avant tout rattrapage. Fermeture de l'écran : annulé.
+  useEffect(() => {
+    if (!nativeBeeps) return;
+    const sub = AppState.addEventListener('change', st => {
+      if (st === 'active') returnToForeground(); else leaveForeground();
+    });
+    return () => { sub.remove(); stopNativeBeeps(); };
+  }, []);
 
   const { theme } = useTheme();
   const { width: winW, height: winH } = useWindowDimensions();
@@ -1123,6 +1210,12 @@ export default function TimerRunScreen() {
     prevPhaseRef.current = phase;
   }, [phase]);
 
+  /** Bip du moteur : joué par l'écran, sauf quand le natif bipe à sa place (#715). */
+  function screenBeep(type: BeepType) {
+    if (nativeOnRef.current || Date.now() < screenMuteUntilRef.current) return;
+    playBeep(type);
+  }
+
   function playBeep(type: BeepType) {
     const phoneAudible = !!displayOptsRef.current.bipsEnabled && soundReadyRef.current
       && (displayOptsRef.current.beepVolume ?? 1) > 0;
@@ -1308,7 +1401,7 @@ export default function TimerRunScreen() {
     if (r.shown !== undefined) setTimerVal(r.shown);
     let blockStarted = false;
     for (const e of r.events) {
-      if (e.kind === 'beep') playBeep(e.beep);
+      if (e.kind === 'beep') screenBeep(e.beep);
       else if (e.kind === 'block') { setSplitExerciseStart(e.at); if (e.idx === 0) setSplitLog([]); else blockStarted = true; }
       else if (e.kind === 'splitsRoundEnd') Vibration.vibrate([0, 350, 120, 350]);
       else if (e.kind === 'waiting') { clearTimer(); setPhase('splits-waiting'); }
@@ -1316,7 +1409,8 @@ export default function TimerRunScreen() {
     }
     // Début réel d'un bloc pendant la séance (#693) : bips d'arrière-plan replanifiés
     // depuis l'état courant (la suite d'un bloc de durée inconnue devient connue).
-    if (blockStarted && intervalRef.current) scheduleBgBeeps();
+    // Avec le module natif, rien ici : il est planifié au passage en arrière-plan (#715).
+    if (blockStarted && intervalRef.current && notifBeeps()) scheduleBgBeeps();
   }
   /** `secs` secondes de minuteur écoulées à `now` ; la fin est datée au temps théorique. */
   function runSeconds(secs: number, now: number) {
@@ -1332,15 +1426,18 @@ export default function TimerRunScreen() {
     if (phase === 'countdown') {
       let count = countdown;
       let last = Date.now();
-      // Android : bips dès 5 (5, 4, 3, 2, 1 + go à 0). iOS : 3, 2, 1 + go à 0.
-      const tickFrom = Platform.OS === 'android' ? 5 : 3;
+      cdCountRef.current = count;
+      lastTickTimeRef.current = last;
+      const tickFrom = countdownTickFrom();
       if (count <= tickFrom) playBeep('tick');
       countdownVibrate(count);
       // Décompte calé sur l'horloge réelle : un passage en arrière-plan ne le fige pas.
       const cdTick = (secs: number, now: number) => {
         const r = advanceCountdown(count, secs, tickFrom);
         count = r.count;
-        r.beeps.forEach(playBeep);
+        cdCountRef.current = count;
+        lastTickTimeRef.current = now;
+        r.beeps.forEach(screenBeep);
         // Vibrations avec les bips : aucune au rattrapage.
         if (secs === 1) countdownVibrate(count);
         if (count === 0) {
@@ -1377,7 +1474,7 @@ export default function TimerRunScreen() {
       const carry = runCarryMsRef.current;
       runCarryMsRef.current = 0;
       lastTickTimeRef.current = Date.now() - carry;
-      scheduleBgBeeps(carry / 1000);
+      if (notifBeeps()) scheduleBgBeeps(carry / 1000);
       const onInterval = () => {
         const _now = Date.now();
         const deltaSecs = Math.max(1, Math.round((_now - lastTickTimeRef.current) / 1000));
@@ -1487,10 +1584,11 @@ export default function TimerRunScreen() {
     }
   }
 
-  function handleStop() { playBeep('done'); stopAndSave(); }
+  function handleStop() { stopNativeBeeps(); playBeep('done'); stopAndSave(); }
 
   function handleReset() {
     clearTimer();
+    stopNativeBeeps();
     if (withCamera && recordingActiveRef.current) { nativeStopRec().catch(e => captureError(e, { action: 'stopRecReset' })); recordingActiveRef.current = false; setIsRecordingActive(false); }
     setIsCameraReady(withCamera);
     setCountdownVal(countdown);
@@ -1503,6 +1601,7 @@ export default function TimerRunScreen() {
 
   function handleClose() {
     clearTimer();
+    stopNativeBeeps();
     if (withCamera && recordingActiveRef.current) { nativeStopRec().catch(e => captureError(e, { action: 'stopRecClose' })); recordingActiveRef.current = false; setIsRecordingActive(false); }
     navigation.goBack();
   }
