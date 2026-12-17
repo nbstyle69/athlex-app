@@ -2,7 +2,10 @@
 -- Encart « Semaine N · x/y » lu au serveur, et badges vus (athlex-app #702,
 -- PR 2 : migration)
 --
--- Appliquée en prod : NON (feu vert écrit de Nab attendu).
+-- Appliquée en prod : OUI, le 17/12/2026 à 19:51:16 heure de Paris (18:51:16 UTC),
+-- sur feu vert de Nab, en une transaction (psql -X -1). Dump d'avant :
+-- db-dumps/2026-12-16/athlex-prod-public-internal-20261216T204005Z.dump (schéma
+-- prod identique à ce dump au moment de l'application).
 -- Pas de BEGIN/COMMIT dans ce fichier (le test le rejoue par \i dans sa
 -- transaction annulée) : il se joue en UNE transaction :
 --   PGCLIENTENCODING=UTF8 psql "$PROD_DB_URL" -X -1 -v ON_ERROR_STOP=1 -f <ce fichier>
