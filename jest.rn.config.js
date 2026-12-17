@@ -20,6 +20,7 @@ module.exports = {
     '^react-native-svg$': '<rootDir>/src/__mocks__/rn/svg.js',
     '^expo-localization$': '<rootDir>/src/__mocks__/rn/localization.js',
     '^mixpanel-react-native$': '<rootDir>/src/__mocks__/rn/mixpanel.js',
+    '^expo-modules-core$': '<rootDir>/src/__mocks__/rn/expoModulesCore.js',
     '\\.(png|jpg)$': '<rootDir>/src/__mocks__/rn/img.js',
   },
   globalSetup: '<rootDir>/jest.rn.globalSetup.js',

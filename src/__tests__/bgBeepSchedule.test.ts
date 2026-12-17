@@ -6,7 +6,7 @@
 import type { SeqBlock } from '../navigation';
 import { blockDurationSec } from '../utils/wodToTimer';
 import { advance, initBlock, type TimerConfig, type TimerState } from '../lib/timerEngine';
-import { bgBeepSchedule, MAX_BG_BEEPS } from '../lib/bgBeepSchedule';
+import { bgBeepSchedule, bgNativeBeeps, MAX_BG_BEEPS, NATIVE_HORIZON_SEC, type NativeBeep } from '../lib/bgBeepSchedule';
 
 const base: TimerState = {
   timerVal: 0, roundTimeLeft: 0, round: 1, inner: 'work', ywyrWork: 0,
@@ -154,5 +154,78 @@ describe('règle : aucun bip d’arrière-plan quand l’écran ne bipe pas', ()
   });
   it('les durées de bloc viennent de blockDurationSec (cap en secondes)', () => {
     expect(blockDurationSec({ durationMin: 2, durationSec: 90 })).toBe(90);
+  });
+});
+
+/** « 57t » = tick à 57 s ; g = go, d = done. */
+const court = (bs: NativeBeep[]) => bs.map(b => `${b.atMs / 1000}${b.kind[0]}`);
+const etat = (p: Partial<TimerState>): TimerState => ({ ...base, ...p });
+const cfg = (p: Partial<TimerConfig>): TimerConfig => ({ ...cfg0, ...p });
+
+describe('#715 — calendrier typé de la lecture native (bgNativeBeeps)', () => {
+  it('EMOM : mêmes instants que les notifications, avec le type de chaque bip', () => {
+    const c = cfg({ timerType: 'emom', rounds: 2, interval: 1 });
+    const s = etat({ roundTimeLeft: 60 });
+    expect(court(bgNativeBeeps(c, s, 0))).toEqual(['57t', '58t', '59t', '60g', '117t', '118t', '119t', '120d']);
+    expect(bgNativeBeeps(c, s, 0).map(b => b.atMs / 1000)).toEqual(bgBeepSchedule(c, s));
+  });
+
+  it('Tabata : jusqu’à la fin réelle (le repli par notifications garde sa coupure au dernier repos)', () => {
+    const c = cfg({ timerType: 'tabata', rounds: 2, workTime: 20, restTime: 10 });
+    const s = etat({ roundTimeLeft: 20 });
+    expect(court(bgNativeBeeps(c, s, 0))).toEqual(['17t', '18t', '19t', '20g', '27t', '28t', '29t', '30g', '47t', '48t', '49t', '50g', '57t', '58t', '59t', '60d']);
+    expect(bgBeepSchedule(c, s)).toEqual([17, 18, 19, 20, 27, 28, 29, 30, 47, 48, 49, 50]);
+  });
+
+  it('AMRAP et For Time capé : 3 tics puis la fin', () => {
+    expect(court(bgNativeBeeps(cfg({ timerType: 'amrap' }), etat({ roundTimeLeft: 120 }), 0))).toEqual(['117t', '118t', '119t', '120d']);
+    expect(court(bgNativeBeeps(cfg({ timerType: 'for-time', maxTime: 90 }), base, 0))).toEqual(['87t', '88t', '89t', '90d']);
+    expect(bgNativeBeeps(cfg({ timerType: 'for-time', maxTime: 0 }), base, 0)).toEqual([]);
+    expect(bgNativeBeeps(cfg({ timerType: 'ywyr' }), base, 0)).toEqual([]);
+  });
+
+  it('Splits : le round en cours seulement, rien après l’attente du tap', () => {
+    expect(court(bgNativeBeeps(cfg({ timerType: 'splits', rounds: 3, workTime: 30 }), etat({ roundTimeLeft: 30 }), 0)))
+      .toEqual(['27t', '28t', '29t', '30d']);
+  });
+
+  it('séquence : rien au-delà du premier bloc de durée inconnue', () => {
+    const blocks = [blk({ type: 'amrap', durationMin: 1 }), blk({ type: 'split', splitExercises: [{ name: 'A', sets: 1, restSec: 0 }] }),
+      blk({ type: 'amrap', durationMin: 1 })];
+    const c = cfg({ timerType: 'libre', blocks });
+    const s = initBlock(base, c, 0).state;
+    const plan = bgNativeBeeps(c, s, 0);
+    expect(court(plan)).toEqual(['57t', '58t', '59t', '60g']); // fin du bloc = début du Split (go), puis rien
+    expect(plan.every(b => b.atMs <= 60_000)).toBe(true);
+  });
+
+  it('millisecondes depuis maintenant : temps déjà écoulé dans la seconde retranché, rien dans le passé', () => {
+    const c = cfg({ timerType: 'amrap' });
+    expect(bgNativeBeeps(c, etat({ roundTimeLeft: 4 }), 300)).toEqual([
+      { atMs: 700, kind: 'tick' }, { atMs: 1700, kind: 'tick' }, { atMs: 2700, kind: 'tick' }, { atMs: 3700, kind: 'done' },
+    ]);
+    // Tic en retard (plus d'une seconde) : son bip est passé, il n'est pas rendu.
+    expect(court(bgNativeBeeps(c, etat({ roundTimeLeft: 4 }), 1000))).toEqual(['1t', '2t', '3d']);
+  });
+
+  it('décompte en cours : ses bips comme à l’écran (advanceCountdown), puis la séance décalée', () => {
+    const c = cfg({ timerType: 'amrap' });
+    const s = etat({ roundTimeLeft: 60 });
+    expect(court(bgNativeBeeps(c, s, 0, { count: 5, tickFrom: 3 }))).toEqual(['2t', '3t', '4t', '5g', '62t', '63t', '64t', '65d']);
+    expect(court(bgNativeBeeps(c, s, 0, { count: 5, tickFrom: 5 })).slice(0, 5)).toEqual(['1t', '2t', '3t', '4t', '5g']);
+    expect(court(bgNativeBeeps(c, s, 0, { count: 0, tickFrom: 3 }))).toEqual(['57t', '58t', '59t', '60d']);
+  });
+
+  it('pas de plafond de 56 ; horizon de 2 h', () => {
+    const c = cfg({ timerType: 'emom', rounds: 200, interval: 1 });
+    const s = etat({ roundTimeLeft: 60 });
+    expect(bgBeepSchedule(c, s)).toHaveLength(MAX_BG_BEEPS);
+    const plan = bgNativeBeeps(c, s, 0);
+    expect(NATIVE_HORIZON_SEC).toBe(7200);
+    expect(plan).toHaveLength(120 * 4);
+    expect(plan[plan.length - 1]).toEqual({ atMs: 7_200_000, kind: 'go' });
+    // L'horizon compte le décompte : rien au-delà de 2 h à partir de maintenant.
+    const avecDecompte = bgNativeBeeps(c, s, 0, { count: 5, tickFrom: 3 });
+    expect(avecDecompte[avecDecompte.length - 1]).toEqual({ atMs: 7_145_000, kind: 'go' });
   });
 });

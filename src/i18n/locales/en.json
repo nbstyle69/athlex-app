@@ -2393,6 +2393,11 @@
     "playback": {
       "pause": "Pause",
       "play": "Play"
+    },
+    "bgBeeps": {
+      "channelName": "Timer",
+      "title": "Timer running",
+      "text": "Beeps keep playing in the background."
     }
   },
   "wodTypes": {
