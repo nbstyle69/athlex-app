@@ -50,11 +50,19 @@ function catalogue() {
 
 const { normalizeMovement, isKnownMovementKey } = await codeClient();
 
+/**
+ * Lignes ajoutées par le lot 15 de nbstyle69/AthleX-Manager#521 (import K+ Perf) que le
+ * client rangerait sous une clé : leur rattachement aux cumuls et badges est un lot à
+ * part (décision de Nab, 19/12/2026). Elles ne créditent rien d'ici là. Même liste dans
+ * src/__tests__/movementStatsKeys.test.ts.
+ */
+export const CREDIT_DIFFERE = ['hang_clean', 'hang_snatch', 'hang_squat_clean', 'knees_to_elbow', 'snatch_pull', 'tall_snatch'];
+
 const correspondances = {};
 const sansCorrespondance = [];
 for (const m of catalogue().slice().sort((a, b) => a.id.localeCompare(b.id))) {
   const cle = normalizeMovement(m.name).key;
-  if (isKnownMovementKey(cle)) correspondances[m.id] = cle;
+  if (isKnownMovementKey(cle) && !CREDIT_DIFFERE.includes(m.id)) correspondances[m.id] = cle;
   else sansCorrespondance.push(m.id);
 }
 

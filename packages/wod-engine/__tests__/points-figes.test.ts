@@ -38,9 +38,12 @@ describe('1. libellés des plafonds : des clés, pas du texte affiché', () => {
 
 describe('2. noms de mouvement : clés des exclusions et d’« Après ma classe »', () => {
   it('noms du catalogue embarqué inchangés (324 mouvements, empreinte id=nom)', () => {
-    const empreinte = createHash('sha256').update(C.movements.map((m) => `${m.id}=${m.name}`).join('\n')).digest('hex');
-    expect(C.movements).toHaveLength(324);
-    expect(empreinte).toBe('e73e42e70035d20ec442ca12490192c24e304a1ca8b349dcc42cdb2d699d743f');
+    // Les 324 d'avant, à l'identique et dans l'ordre ; le lot 15 de nbstyle69/AthleX-Manager#521
+    // ajoute 88 lignes à la fin (import K+ Perf, jamais tirées), figées à leur tour.
+    const empreinte = (ms: typeof C.movements) => createHash('sha256').update(ms.map((m) => `${m.id}=${m.name}`).join('\n')).digest('hex');
+    expect(C.movements).toHaveLength(324 + 88);
+    expect(empreinte(C.movements.slice(0, 324))).toBe('e73e42e70035d20ec442ca12490192c24e304a1ca8b349dcc42cdb2d699d743f');
+    expect(empreinte(C.movements.slice(324))).toBe('5fed237853bfe87a00fd7c2e455071ea041ca2a083b4166aec2e84da77eaefb5');
   });
 
   it('nameKey et resolveMovement retrouvent les mêmes mouvements', () => {
