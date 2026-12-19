@@ -28391,37 +28391,6 @@ var CATALOG_SNAPSHOT = {
       "version": 1,
       "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
       "muscu": null
-    },
-    {
-      "id": "dual_kb_swing",
-      "name": "Dual KB Swings",
-      "family": "kettlebell",
-      "pattern": [
-        "hinge"
-      ],
-      "modality": "W",
-      "grip": "high",
-      "shoulder_load": "low",
-      "unit_default": "reps",
-      "units_allowed": [
-        "reps"
-      ],
-      "load_unit": "kg",
-      "weight_functional": 0,
-      "weight_hybrid": 0,
-      "equipment": [
-        "kettlebell"
-      ],
-      "cadence": null,
-      "loads": null,
-      "rep_ranges": null,
-      "substitutions": null,
-      "variant_up": null,
-      "badge_key": null,
-      "active": true,
-      "version": 1,
-      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
-      "muscu": null
     }
   ]
 };
@@ -31443,8 +31412,7 @@ var mouvements = {
   kb_goblet_spanish_squat: "KB Goblet Spanish Squat",
   dball_good_morning: "D-Ball Good Morning",
   dball_carry: "D-Ball Carry",
-  dball_clean: "D-Ball Clean",
-  dual_kb_swing: "Dual KB Swings"
+  dball_clean: "D-Ball Clean"
 };
 
 // packages/wod-engine/src/i18n/index.ts

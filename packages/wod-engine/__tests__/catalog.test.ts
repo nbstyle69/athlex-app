@@ -10,9 +10,9 @@ const active = CATALOG_SNAPSHOT.movements.filter((m) => m.active && (m.weight_fu
 const BANDS: Band[] = ['light', 'medium', 'heavy'];
 
 describe('catalogue embarqué (catalogue-v1.csv)', () => {
-  it('compte 95 mouvements metcon actifs + les legacy inactifs (+ 160 musculation seule, + 55 sans matériel A1, + 88 import K+ Perf)', () => {
+  it('compte 95 mouvements metcon actifs + les legacy inactifs (+ 160 musculation seule, + 55 sans matériel A1, + 87 import K+ Perf)', () => {
     expect(active).toHaveLength(95);
-    expect(CATALOG_SNAPSHOT.movements.length).toBe(109 + 160 + 55 + 88);  // + 35 sans matériel (A1) ; + 88 lot 15 de nbstyle69/AthleX-Manager#521
+    expect(CATALOG_SNAPSHOT.movements.length).toBe(109 + 160 + 55 + 87);  // + 35 sans matériel (A1) ; + 87 lot 15 de nbstyle69/AthleX-Manager#521
     expect(CATALOG_SNAPSHOT.movements.filter((m) => !m.active).every((m) => m.weight_functional === 0 && m.weight_hybrid === 0)).toBe(true);
   });
 

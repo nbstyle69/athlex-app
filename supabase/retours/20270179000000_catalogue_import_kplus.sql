@@ -97,6 +97,5 @@ DELETE FROM public.movement_catalog
     'kb_goblet_spanish_squat',
     'dball_good_morning',
     'dball_carry',
-    'dball_clean',
-    'dual_kb_swing'
+    'dball_clean'
  );

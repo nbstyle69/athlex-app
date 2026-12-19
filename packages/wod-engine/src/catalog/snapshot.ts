@@ -28199,37 +28199,6 @@ export const CATALOG_SNAPSHOT: Catalog = {
       "version": 1,
       "notes": "Import PDF K+ Perf (lot 15) : résolu par l'import du Manager, jamais tiré",
       "muscu": null
-    },
-    {
-      "id": "dual_kb_swing",
-      "name": "Dual KB Swings",
-      "family": "kettlebell",
-      "pattern": [
-        "hinge"
-      ],
-      "modality": "W",
-      "grip": "high",
-      "shoulder_load": "low",
-      "unit_default": "reps",
-      "units_allowed": [
-        "reps"
-      ],
-      "load_unit": "kg",
-      "weight_functional": 0,
-      "weight_hybrid": 0,
-      "equipment": [
-        "kettlebell"
-      ],
-      "cadence": null,
-      "loads": null,
-      "rep_ranges": null,
-      "substitutions": null,
-      "variant_up": null,
-      "badge_key": null,
-      "active": true,
-      "version": 1,
-      "notes": "Import PDF K+ Perf (lot 15) : résolu par l'import du Manager, jamais tiré",
-      "muscu": null
     }
   ]
 } as Catalog;

@@ -4,12 +4,12 @@
 --
 -- Rejoué par `scripts/db-replay.sh`, donc par la CI sur chaque PR, depuis la
 -- racine du dépôt (la migration et son retour arrière sont rejoués par \i).
---   K1  les 88 lignes sont là, jamais tirables : poids metcon 0, aucune colonne
+--   K1  les 87 lignes sont là, jamais tirables : poids metcon 0, aucune colonne
 --       musculation, badge_key NULL, actives ;
 --   K2  rejouée une seconde fois : aucune ligne ajoutée, aucune ligne
 --       existante modifiée (empreinte md5 des autres lignes) ;
---   R   retour arrière : les 88 lignes, et elles seules, disparaissent ;
---       migration rejouée : les 88 reviennent, à l'identique.
+--   R   retour arrière : les 87 lignes, et elles seules, disparaissent ;
+--       migration rejouée : les 87 reviennent, à l'identique.
 -- Tout se passe dans une transaction annulée.
 -- ═════════════════════════════════════════════════════════════════════════════
 
@@ -38,7 +38,7 @@ DO $t$
 DECLARE v_n int; v_fautives text;
 BEGIN
   SELECT count(*) INTO v_n FROM pg_temp.ajoutees();
-  IF v_n <> 88 THEN RAISE EXCEPTION 'K1 : % ligne(s) ajoutée(s), 88 attendues', v_n; END IF;
+  IF v_n <> 87 THEN RAISE EXCEPTION 'K1 : % ligne(s) ajoutée(s), 87 attendues', v_n; END IF;
 
   SELECT string_agg(id, ', ' ORDER BY id) INTO v_fautives FROM pg_temp.ajoutees()
    WHERE weight_functional <> 0 OR weight_hybrid <> 0
@@ -74,7 +74,7 @@ DECLARE r k_ref%ROWTYPE;
 BEGIN
   SELECT * INTO r FROM k_ref;
   IF EXISTS (SELECT 1 FROM pg_temp.ajoutees()) THEN RAISE EXCEPTION 'R : des lignes ajoutées restent'; END IF;
-  IF (SELECT count(*) FROM public.movement_catalog) <> r.total - 88 THEN RAISE EXCEPTION 'R : le retour supprime autre chose'; END IF;
+  IF (SELECT count(*) FROM public.movement_catalog) <> r.total - 87 THEN RAISE EXCEPTION 'R : le retour supprime autre chose'; END IF;
   IF (SELECT md5(string_agg(t::text, '|' ORDER BY t.id)) FROM public.movement_catalog t) IS DISTINCT FROM r.autres THEN
     RAISE EXCEPTION 'R : les lignes d''avant ne sont pas intactes';
   END IF;
@@ -84,7 +84,7 @@ DO $t$
 DECLARE r k_ref%ROWTYPE;
 BEGIN
   SELECT * INTO r FROM k_ref;
-  IF (SELECT count(*) FROM pg_temp.ajoutees()) <> 88 THEN RAISE EXCEPTION 'R : la migration rejouée ne remet pas les 88 lignes'; END IF;
+  IF (SELECT count(*) FROM pg_temp.ajoutees()) <> 87 THEN RAISE EXCEPTION 'R : la migration rejouée ne remet pas les 87 lignes'; END IF;
   -- created_at / updated_at changent : empreinte sur les colonnes de contenu.
   IF (SELECT md5(string_agg(row(t.id, t.name, t.family, t.pattern, t.modality, t.grip, t.shoulder_load, t.unit_default,
          t.units_allowed, t.load_unit, t.weight_functional, t.weight_hybrid, t.equipment, t.badge_key, t.active, t.version)::text, '|' ORDER BY t.id)) FROM pg_temp.ajoutees() t) IS DISTINCT FROM r.contenu THEN

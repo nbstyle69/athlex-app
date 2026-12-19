@@ -5,7 +5,7 @@
 //
 //   node packages/wod-engine/scripts/catalogue-import-kplus.cjs
 //
-// Source unique des 88 lignes. Écrit (idempotent, rejouable) :
+// Source unique des 87 lignes. Écrit (idempotent, rejouable) :
 //   supabase/migrations/20270179000000_catalogue_import_kplus.sql
 //   supabase/retours/20270179000000_catalogue_import_kplus.sql
 //   packages/wod-engine/src/catalog/snapshot.ts : lignes ajoutées à la fin, les
@@ -90,7 +90,7 @@ const ROWS = [
   ['lateral_burpee_box_jump_over', 'Lateral Burpee Box Jump Over', 'bodyweight', 'core|mono', 'M', 'none', 'low', 'reps', 'reps', 'cm', 'box'],
   ['seated_box_jump', 'Seated Box Jumps', 'box', 'squat|mono', 'M', 'none', 'none', 'reps', 'reps', 'cm', 'box'],
   ['sprint', 'Sprint', 'run', 'mono', 'M', 'none', 'none', 'm', 'm|cal', null, ''],
-  // ── Accessoires (« Deadbugs » existe déjà : Dead Bug, synonyme côté Manager) ─
+  // ── Accessoires (« Deadbugs » existe déjà : Dead Bug ; « Dual KB Swings » sera un synonyme de KB Swing, côté Manager) ─
   ['zombie_squat', 'Zombie Squat', 'barbell', 'squat', 'W', 'low', 'low', 'reps', 'reps', 'kg', 'barbell|rack'],
   ['db_z_press', 'DB Z Press', 'dumbbell', 'push_v', 'W', 'low', 'high', 'reps', 'reps', 'kg', 'dumbbell'],
   ['kb_z_press', 'KB Z Press', 'kettlebell', 'push_v', 'W', 'low', 'high', 'reps', 'reps', 'kg', 'kettlebell'],
@@ -126,7 +126,6 @@ const ROWS = [
   ['dball_good_morning', 'D-Ball Good Morning', 'other', 'hinge', 'W', 'low', 'none', 'reps', 'reps', 'kg', ''],
   ['dball_carry', 'D-Ball Carry', 'carry', 'carry', 'W', 'low', 'low', 'm', 'm', 'kg', ''],
   ['dball_clean', 'D-Ball Clean', 'other', 'hinge', 'W', 'high', 'low', 'reps', 'reps', 'kg', ''],
-  ['dual_kb_swing', 'Dual KB Swings', 'kettlebell', 'hinge', 'W', 'high', 'low', 'reps', 'reps', 'kg', 'kettlebell'],
 ];
 
 const split = (s) => (s ? s.split('|') : []);
@@ -208,7 +207,8 @@ ${applied}
 --   * cadence, loads, rep_ranges, substitutions, variant_up NULL.
 -- Additif et rejouable (ON CONFLICT (id) DO NOTHING) : aucune ligne existante
 -- n'est modifiée, aucune supprimée. Retour arrière : supabase/retours/${STEM}.
--- « Deadbugs » n'y est pas : il existe déjà (dead_bug, « Dead Bug »).
+-- « Deadbugs » n'y est pas : il existe déjà (dead_bug, « Dead Bug »). « Dual KB Swings »
+-- non plus : synonyme de « KB Swing » côté Manager (PR 2), comme « Dual DB » → « DB ».
 -- ═════════════════════════════════════════════════════════════════════════════
 
 INSERT INTO public.movement_catalog

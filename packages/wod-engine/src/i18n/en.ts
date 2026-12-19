@@ -822,5 +822,4 @@ export const mouvements: Readonly<Record<string, string>> = {
   dball_good_morning: 'D-Ball Good Morning',
   dball_carry: 'D-Ball Carry',
   dball_clean: 'D-Ball Clean',
-  dual_kb_swing: 'Dual KB Swings',
 };

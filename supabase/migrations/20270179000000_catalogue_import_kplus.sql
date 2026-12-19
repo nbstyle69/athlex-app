@@ -1,5 +1,5 @@
 -- ═════════════════════════════════════════════════════════════════════════════
--- Catalogue : 88 mouvements relevés dans les programmes K+ Perf
+-- Catalogue : 87 mouvements relevés dans les programmes K+ Perf
 -- (nbstyle69/AthleX-Manager#521, lot 15, PR 1)
 --
 -- Appliquée en prod : NON.
@@ -19,7 +19,8 @@
 --   * cadence, loads, rep_ranges, substitutions, variant_up NULL.
 -- Additif et rejouable (ON CONFLICT (id) DO NOTHING) : aucune ligne existante
 -- n'est modifiée, aucune supprimée. Retour arrière : supabase/retours/20270179000000_catalogue_import_kplus.sql.
--- « Deadbugs » n'y est pas : il existe déjà (dead_bug, « Dead Bug »).
+-- « Deadbugs » n'y est pas : il existe déjà (dead_bug, « Dead Bug »). « Dual KB Swings »
+-- non plus : synonyme de « KB Swing » côté Manager (PR 2), comme « Dual DB » → « DB ».
 -- ═════════════════════════════════════════════════════════════════════════════
 
 INSERT INTO public.movement_catalog
@@ -112,6 +113,5 @@ VALUES
   ('kb_goblet_spanish_squat', 'KB Goblet Spanish Squat', 'kettlebell', ARRAY['squat']::text[], 'W', 'low', 'low', 'reps', ARRAY['reps']::text[], 'kg', 0, 0, ARRAY['kettlebell', 'band']::text[], NULL, true, 1, 'Import PDF K+ Perf (lot 15) : résolu par l''import du Manager, jamais tiré'),
   ('dball_good_morning', 'D-Ball Good Morning', 'other', ARRAY['hinge']::text[], 'W', 'low', 'none', 'reps', ARRAY['reps']::text[], 'kg', 0, 0, ARRAY[]::text[], NULL, true, 1, 'Import PDF K+ Perf (lot 15) : résolu par l''import du Manager, jamais tiré'),
   ('dball_carry', 'D-Ball Carry', 'carry', ARRAY['carry']::text[], 'W', 'low', 'low', 'm', ARRAY['m']::text[], 'kg', 0, 0, ARRAY[]::text[], NULL, true, 1, 'Import PDF K+ Perf (lot 15) : résolu par l''import du Manager, jamais tiré'),
-  ('dball_clean', 'D-Ball Clean', 'other', ARRAY['hinge']::text[], 'W', 'high', 'low', 'reps', ARRAY['reps']::text[], 'kg', 0, 0, ARRAY[]::text[], NULL, true, 1, 'Import PDF K+ Perf (lot 15) : résolu par l''import du Manager, jamais tiré'),
-  ('dual_kb_swing', 'Dual KB Swings', 'kettlebell', ARRAY['hinge']::text[], 'W', 'high', 'low', 'reps', ARRAY['reps']::text[], 'kg', 0, 0, ARRAY['kettlebell']::text[], NULL, true, 1, 'Import PDF K+ Perf (lot 15) : résolu par l''import du Manager, jamais tiré')
+  ('dball_clean', 'D-Ball Clean', 'other', ARRAY['hinge']::text[], 'W', 'high', 'low', 'reps', ARRAY['reps']::text[], 'kg', 0, 0, ARRAY[]::text[], NULL, true, 1, 'Import PDF K+ Perf (lot 15) : résolu par l''import du Manager, jamais tiré')
 ON CONFLICT (id) DO NOTHING;
