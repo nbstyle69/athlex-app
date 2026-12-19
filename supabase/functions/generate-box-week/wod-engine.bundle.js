@@ -25691,6 +25691,2706 @@ var CATALOG_SNAPSHOT = {
         "priority_bodyweight": 2,
         "movement_group": "core_anti"
       }
+    },
+    {
+      "id": "muscle_snatch",
+      "name": "Muscle Snatch",
+      "family": "barbell",
+      "pattern": [
+        "hinge",
+        "pull_v"
+      ],
+      "modality": "W",
+      "grip": "high",
+      "shoulder_load": "high",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "barbell"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "muscle_clean",
+      "name": "Muscle Clean",
+      "family": "barbell",
+      "pattern": [
+        "hinge",
+        "pull_v"
+      ],
+      "modality": "W",
+      "grip": "high",
+      "shoulder_load": "low",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "barbell"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "hang_snatch",
+      "name": "Hang Snatch",
+      "family": "barbell",
+      "pattern": [
+        "hinge",
+        "squat"
+      ],
+      "modality": "W",
+      "grip": "high",
+      "shoulder_load": "high",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "barbell"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "high_hang_snatch",
+      "name": "High Hang Snatch",
+      "family": "barbell",
+      "pattern": [
+        "hinge",
+        "squat"
+      ],
+      "modality": "W",
+      "grip": "high",
+      "shoulder_load": "high",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "barbell"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "low_hang_snatch",
+      "name": "Low Hang Snatch",
+      "family": "barbell",
+      "pattern": [
+        "hinge",
+        "squat"
+      ],
+      "modality": "W",
+      "grip": "high",
+      "shoulder_load": "high",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "barbell"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "hang_squat_snatch",
+      "name": "Hang Squat Snatch",
+      "family": "barbell",
+      "pattern": [
+        "hinge",
+        "squat"
+      ],
+      "modality": "W",
+      "grip": "high",
+      "shoulder_load": "high",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "barbell"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "high_hang_squat_snatch",
+      "name": "High Hang Squat Snatch",
+      "family": "barbell",
+      "pattern": [
+        "hinge",
+        "squat"
+      ],
+      "modality": "W",
+      "grip": "high",
+      "shoulder_load": "high",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "barbell"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "low_hang_squat_snatch",
+      "name": "Low Hang Squat Snatch",
+      "family": "barbell",
+      "pattern": [
+        "hinge",
+        "squat"
+      ],
+      "modality": "W",
+      "grip": "high",
+      "shoulder_load": "high",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "barbell"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "high_hang_power_snatch",
+      "name": "High Hang Power Snatch",
+      "family": "barbell",
+      "pattern": [
+        "hinge",
+        "pull_v"
+      ],
+      "modality": "W",
+      "grip": "high",
+      "shoulder_load": "high",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "barbell"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "low_hang_power_snatch",
+      "name": "Low Hang Power Snatch",
+      "family": "barbell",
+      "pattern": [
+        "hinge",
+        "pull_v"
+      ],
+      "modality": "W",
+      "grip": "high",
+      "shoulder_load": "high",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "barbell"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "hang_muscle_snatch",
+      "name": "Hang Muscle Snatch",
+      "family": "barbell",
+      "pattern": [
+        "hinge",
+        "pull_v"
+      ],
+      "modality": "W",
+      "grip": "high",
+      "shoulder_load": "high",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "barbell"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "high_hang_muscle_snatch",
+      "name": "High Hang Muscle Snatch",
+      "family": "barbell",
+      "pattern": [
+        "hinge",
+        "pull_v"
+      ],
+      "modality": "W",
+      "grip": "high",
+      "shoulder_load": "high",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "barbell"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "hang_clean",
+      "name": "Hang Clean",
+      "family": "barbell",
+      "pattern": [
+        "hinge",
+        "squat"
+      ],
+      "modality": "W",
+      "grip": "high",
+      "shoulder_load": "low",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "barbell"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "hang_squat_clean",
+      "name": "Hang Squat Clean",
+      "family": "barbell",
+      "pattern": [
+        "hinge",
+        "squat"
+      ],
+      "modality": "W",
+      "grip": "high",
+      "shoulder_load": "low",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "barbell"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "high_hang_squat_clean",
+      "name": "High Hang Squat Clean",
+      "family": "barbell",
+      "pattern": [
+        "hinge",
+        "squat"
+      ],
+      "modality": "W",
+      "grip": "high",
+      "shoulder_load": "low",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "barbell"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "low_hang_squat_clean",
+      "name": "Low Hang Squat Clean",
+      "family": "barbell",
+      "pattern": [
+        "hinge",
+        "squat"
+      ],
+      "modality": "W",
+      "grip": "high",
+      "shoulder_load": "low",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "barbell"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "power_clean_and_jerk",
+      "name": "Power Clean & Jerk",
+      "family": "barbell",
+      "pattern": [
+        "hinge",
+        "push_v"
+      ],
+      "modality": "W",
+      "grip": "high",
+      "shoulder_load": "high",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "barbell"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "low_hang_power_clean_and_jerk",
+      "name": "Low Hang Power Clean & Jerk",
+      "family": "barbell",
+      "pattern": [
+        "hinge",
+        "push_v"
+      ],
+      "modality": "W",
+      "grip": "high",
+      "shoulder_load": "high",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "barbell"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "tall_snatch",
+      "name": "Tall Snatch",
+      "family": "barbell",
+      "pattern": [
+        "squat"
+      ],
+      "modality": "W",
+      "grip": "high",
+      "shoulder_load": "high",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "barbell"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "tall_jerk",
+      "name": "Tall Jerk",
+      "family": "barbell",
+      "pattern": [
+        "push_v"
+      ],
+      "modality": "W",
+      "grip": "low",
+      "shoulder_load": "high",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "barbell"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "tall_split_jerk",
+      "name": "Tall Split Jerk",
+      "family": "barbell",
+      "pattern": [
+        "push_v"
+      ],
+      "modality": "W",
+      "grip": "low",
+      "shoulder_load": "high",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "barbell"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "power_snatch_balance",
+      "name": "Power Snatch Balance",
+      "family": "barbell",
+      "pattern": [
+        "squat",
+        "push_v"
+      ],
+      "modality": "W",
+      "grip": "low",
+      "shoulder_load": "high",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "barbell"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "sots_press",
+      "name": "Sots Press",
+      "family": "barbell",
+      "pattern": [
+        "squat",
+        "push_v"
+      ],
+      "modality": "W",
+      "grip": "low",
+      "shoulder_load": "high",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "barbell"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "snatch_pull",
+      "name": "Snatch Pull",
+      "family": "barbell",
+      "pattern": [
+        "hinge"
+      ],
+      "modality": "W",
+      "grip": "high",
+      "shoulder_load": "low",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "barbell"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "clean_high_pull",
+      "name": "Clean High Pull",
+      "family": "barbell",
+      "pattern": [
+        "hinge",
+        "pull_v"
+      ],
+      "modality": "W",
+      "grip": "high",
+      "shoulder_load": "low",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "barbell"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "hang_snatch_high_pull",
+      "name": "Hang Snatch High Pull",
+      "family": "barbell",
+      "pattern": [
+        "hinge",
+        "pull_v"
+      ],
+      "modality": "W",
+      "grip": "high",
+      "shoulder_load": "low",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "barbell"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "low_hang_snatch_high_pull",
+      "name": "Low Hang Snatch High Pull",
+      "family": "barbell",
+      "pattern": [
+        "hinge",
+        "pull_v"
+      ],
+      "modality": "W",
+      "grip": "high",
+      "shoulder_load": "low",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "barbell"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "low_hang_clean_pull",
+      "name": "Low Hang Clean Pull",
+      "family": "barbell",
+      "pattern": [
+        "hinge"
+      ],
+      "modality": "W",
+      "grip": "high",
+      "shoulder_load": "low",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "barbell"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "romanian_deadlift_snatch_grip",
+      "name": "Romanian Deadlift Snatch Grip",
+      "family": "barbell",
+      "pattern": [
+        "hinge"
+      ],
+      "modality": "W",
+      "grip": "high",
+      "shoulder_load": "none",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "barbell"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "down_up",
+      "name": "Down-ups",
+      "family": "bodyweight",
+      "pattern": [
+        "core",
+        "mono"
+      ],
+      "modality": "M",
+      "grip": "none",
+      "shoulder_load": "low",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": null,
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "l_sit_hold",
+      "name": "L-Sit",
+      "family": "gym",
+      "pattern": [
+        "core"
+      ],
+      "modality": "G",
+      "grip": "none",
+      "shoulder_load": "low",
+      "unit_default": "s",
+      "units_allowed": [
+        "s"
+      ],
+      "load_unit": null,
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "hang_l_sit",
+      "name": "Hang L-Sit",
+      "family": "gym",
+      "pattern": [
+        "core",
+        "pull_v"
+      ],
+      "modality": "G",
+      "grip": "high",
+      "shoulder_load": "low",
+      "unit_default": "s",
+      "units_allowed": [
+        "s"
+      ],
+      "load_unit": null,
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "rig"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "knees_to_elbow",
+      "name": "Knees-to-Elbows",
+      "family": "gym",
+      "pattern": [
+        "core",
+        "pull_v"
+      ],
+      "modality": "G",
+      "grip": "high",
+      "shoulder_load": "low",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": null,
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "rig"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "hand_release_push_up",
+      "name": "Hand Release Push-ups",
+      "family": "bodyweight",
+      "pattern": [
+        "push_h"
+      ],
+      "modality": "G",
+      "grip": "none",
+      "shoulder_load": "high",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": null,
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "superman_push_up",
+      "name": "Superman Push-ups",
+      "family": "bodyweight",
+      "pattern": [
+        "push_h"
+      ],
+      "modality": "G",
+      "grip": "none",
+      "shoulder_load": "high",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": null,
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "lateral_push_up",
+      "name": "Lateral Push-ups",
+      "family": "bodyweight",
+      "pattern": [
+        "push_h"
+      ],
+      "modality": "G",
+      "grip": "none",
+      "shoulder_load": "high",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": null,
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "ring_push_up",
+      "name": "Ring Push-ups",
+      "family": "gym",
+      "pattern": [
+        "push_h"
+      ],
+      "modality": "G",
+      "grip": "low",
+      "shoulder_load": "high",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": null,
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "rings"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "ring_plank",
+      "name": "Ring Plank",
+      "family": "gym",
+      "pattern": [
+        "core"
+      ],
+      "modality": "G",
+      "grip": "low",
+      "shoulder_load": "low",
+      "unit_default": "s",
+      "units_allowed": [
+        "s"
+      ],
+      "load_unit": null,
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "rings"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "ring_pullover",
+      "name": "Ring Pull-over",
+      "family": "gym",
+      "pattern": [
+        "pull_v",
+        "core"
+      ],
+      "modality": "G",
+      "grip": "high",
+      "shoulder_load": "low",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": null,
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "rings"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "ring_body_saw",
+      "name": "Ring Body Saw",
+      "family": "gym",
+      "pattern": [
+        "core"
+      ],
+      "modality": "G",
+      "grip": "low",
+      "shoulder_load": "low",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": null,
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "rings"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "tuck_pull_up",
+      "name": "Tuck Pull-Ups",
+      "family": "gym",
+      "pattern": [
+        "pull_v",
+        "core"
+      ],
+      "modality": "G",
+      "grip": "high",
+      "shoulder_load": "low",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": null,
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "rig"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "kipping_chest_to_ring",
+      "name": "Kipping Chest-to-Ring",
+      "family": "gym",
+      "pattern": [
+        "pull_v"
+      ],
+      "modality": "G",
+      "grip": "high",
+      "shoulder_load": "low",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": null,
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "rings"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "hips_to_bar",
+      "name": "Hips-to-Bar",
+      "family": "gym",
+      "pattern": [
+        "core",
+        "pull_v"
+      ],
+      "modality": "G",
+      "grip": "high",
+      "shoulder_load": "low",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": null,
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "rig"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "weighted_ring_dip",
+      "name": "Weighted Ring Dips",
+      "family": "gym",
+      "pattern": [
+        "push_v"
+      ],
+      "modality": "W",
+      "grip": "low",
+      "shoulder_load": "high",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "rings"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "weighted_pull_up",
+      "name": "Weighted Pull-Ups",
+      "family": "gym",
+      "pattern": [
+        "pull_v"
+      ],
+      "modality": "W",
+      "grip": "high",
+      "shoulder_load": "low",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "rig"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "weighted_chin_up",
+      "name": "Weighted Chin-Ups",
+      "family": "gym",
+      "pattern": [
+        "pull_v"
+      ],
+      "modality": "W",
+      "grip": "high",
+      "shoulder_load": "low",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "rig"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "burpee_target",
+      "name": "Burpees Target",
+      "family": "bodyweight",
+      "pattern": [
+        "core",
+        "mono"
+      ],
+      "modality": "M",
+      "grip": "none",
+      "shoulder_load": "low",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": null,
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "broad_jump",
+      "name": "Broad Jumps",
+      "family": "bodyweight",
+      "pattern": [
+        "squat",
+        "mono"
+      ],
+      "modality": "M",
+      "grip": "none",
+      "shoulder_load": "none",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": null,
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "burpee_pogo",
+      "name": "Burpees Pogo",
+      "family": "bodyweight",
+      "pattern": [
+        "core",
+        "mono"
+      ],
+      "modality": "M",
+      "grip": "none",
+      "shoulder_load": "low",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": null,
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "lateral_burpee_box_jump_over",
+      "name": "Lateral Burpee Box Jump Over",
+      "family": "bodyweight",
+      "pattern": [
+        "core",
+        "mono"
+      ],
+      "modality": "M",
+      "grip": "none",
+      "shoulder_load": "low",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "cm",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "box"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "seated_box_jump",
+      "name": "Seated Box Jumps",
+      "family": "box",
+      "pattern": [
+        "squat",
+        "mono"
+      ],
+      "modality": "M",
+      "grip": "none",
+      "shoulder_load": "none",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "cm",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "box"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "sprint",
+      "name": "Sprint",
+      "family": "run",
+      "pattern": [
+        "mono"
+      ],
+      "modality": "M",
+      "grip": "none",
+      "shoulder_load": "none",
+      "unit_default": "m",
+      "units_allowed": [
+        "m",
+        "cal"
+      ],
+      "load_unit": null,
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "zombie_squat",
+      "name": "Zombie Squat",
+      "family": "barbell",
+      "pattern": [
+        "squat"
+      ],
+      "modality": "W",
+      "grip": "low",
+      "shoulder_load": "low",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "barbell",
+        "rack"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "db_z_press",
+      "name": "DB Z Press",
+      "family": "dumbbell",
+      "pattern": [
+        "push_v"
+      ],
+      "modality": "W",
+      "grip": "low",
+      "shoulder_load": "high",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "dumbbell"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "kb_z_press",
+      "name": "KB Z Press",
+      "family": "kettlebell",
+      "pattern": [
+        "push_v"
+      ],
+      "modality": "W",
+      "grip": "low",
+      "shoulder_load": "high",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "kettlebell"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "lu_raise",
+      "name": "Lu Raises",
+      "family": "dumbbell",
+      "pattern": [
+        "push_v"
+      ],
+      "modality": "W",
+      "grip": "low",
+      "shoulder_load": "low",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "dumbbell"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "db_floor_press",
+      "name": "DB Floor Press",
+      "family": "dumbbell",
+      "pattern": [
+        "push_h"
+      ],
+      "modality": "W",
+      "grip": "low",
+      "shoulder_load": "high",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "dumbbell"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "ring_triceps_extension",
+      "name": "Ring Triceps Extensions",
+      "family": "gym",
+      "pattern": [
+        "push_h"
+      ],
+      "modality": "G",
+      "grip": "low",
+      "shoulder_load": "low",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": null,
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "rings"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "ring_biceps_curl",
+      "name": "Ring Biceps Curls",
+      "family": "gym",
+      "pattern": [
+        "pull_h"
+      ],
+      "modality": "G",
+      "grip": "low",
+      "shoulder_load": "none",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": null,
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "rings"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "ring_face_pull",
+      "name": "Ring Face Pull",
+      "family": "gym",
+      "pattern": [
+        "pull_h"
+      ],
+      "modality": "G",
+      "grip": "low",
+      "shoulder_load": "none",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": null,
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "rings"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "bodyweight_triceps_extension",
+      "name": "Bodyweight Triceps Extensions",
+      "family": "bodyweight",
+      "pattern": [
+        "push_h"
+      ],
+      "modality": "G",
+      "grip": "none",
+      "shoulder_load": "low",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": null,
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "banded_dead_bug",
+      "name": "Banded Deadbugs",
+      "family": "bodyweight",
+      "pattern": [
+        "core"
+      ],
+      "modality": "G",
+      "grip": "none",
+      "shoulder_load": "none",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": null,
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "band"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "wall_dead_bug",
+      "name": "Wall Deadbugs",
+      "family": "bodyweight",
+      "pattern": [
+        "core"
+      ],
+      "modality": "G",
+      "grip": "none",
+      "shoulder_load": "none",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": null,
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "wall"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "side_star_plank",
+      "name": "Side Star Plank",
+      "family": "bodyweight",
+      "pattern": [
+        "core"
+      ],
+      "modality": "G",
+      "grip": "none",
+      "shoulder_load": "low",
+      "unit_default": "s",
+      "units_allowed": [
+        "s"
+      ],
+      "load_unit": null,
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "single_arm_plank",
+      "name": "Single Arm Plank",
+      "family": "bodyweight",
+      "pattern": [
+        "core"
+      ],
+      "modality": "G",
+      "grip": "none",
+      "shoulder_load": "low",
+      "unit_default": "s",
+      "units_allowed": [
+        "s"
+      ],
+      "load_unit": null,
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "side_clamshell_plank",
+      "name": "Side Clamshell Plank",
+      "family": "bodyweight",
+      "pattern": [
+        "core"
+      ],
+      "modality": "G",
+      "grip": "none",
+      "shoulder_load": "low",
+      "unit_default": "s",
+      "units_allowed": [
+        "s"
+      ],
+      "load_unit": null,
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "kb_plank_pull_through",
+      "name": "KB Plank Pull Through",
+      "family": "kettlebell",
+      "pattern": [
+        "core"
+      ],
+      "modality": "W",
+      "grip": "low",
+      "shoulder_load": "low",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "kettlebell"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "weighted_elbow_plank",
+      "name": "Weighted Elbow Plank",
+      "family": "bodyweight",
+      "pattern": [
+        "core"
+      ],
+      "modality": "W",
+      "grip": "none",
+      "shoulder_load": "low",
+      "unit_default": "s",
+      "units_allowed": [
+        "s"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "ghd_hip_extension",
+      "name": "GHD Hip Extensions",
+      "family": "gym",
+      "pattern": [
+        "hinge"
+      ],
+      "modality": "G",
+      "grip": "none",
+      "shoulder_load": "none",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": null,
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "ghd"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "ring_assisted_reverse_nordic_curl",
+      "name": "Ring Assisted Reverse Nordic Curls",
+      "family": "gym",
+      "pattern": [
+        "squat"
+      ],
+      "modality": "G",
+      "grip": "low",
+      "shoulder_load": "none",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": null,
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "rings"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "plate_press",
+      "name": "Plate Press",
+      "family": "other",
+      "pattern": [
+        "push_h"
+      ],
+      "modality": "W",
+      "grip": "low",
+      "shoulder_load": "high",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "plate_row",
+      "name": "Plate Row",
+      "family": "other",
+      "pattern": [
+        "pull_h"
+      ],
+      "modality": "W",
+      "grip": "low",
+      "shoulder_load": "none",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "db_crush_grip_curl",
+      "name": "DB Crush Grip Curl",
+      "family": "dumbbell",
+      "pattern": [
+        "pull_h"
+      ],
+      "modality": "W",
+      "grip": "high",
+      "shoulder_load": "none",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "dumbbell"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "banded_leg_extension",
+      "name": "Banded Leg Extensions",
+      "family": "bodyweight",
+      "pattern": [
+        "squat"
+      ],
+      "modality": "G",
+      "grip": "none",
+      "shoulder_load": "none",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": null,
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "band"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "banded_seated_hamstring_curl",
+      "name": "Banded Seated Hamstring Curls",
+      "family": "bodyweight",
+      "pattern": [
+        "hinge"
+      ],
+      "modality": "G",
+      "grip": "none",
+      "shoulder_load": "none",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": null,
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "band"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "rower_hamstring_curl",
+      "name": "Rower Hamstring Curls",
+      "family": "bodyweight",
+      "pattern": [
+        "hinge"
+      ],
+      "modality": "G",
+      "grip": "none",
+      "shoulder_load": "none",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": null,
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "rower"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "db_wall_hack_squat",
+      "name": "DB Wall Hack Squat",
+      "family": "dumbbell",
+      "pattern": [
+        "squat"
+      ],
+      "modality": "W",
+      "grip": "low",
+      "shoulder_load": "none",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "dumbbell",
+        "wall"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "barbell_split_squat",
+      "name": "Barbell Split Squat",
+      "family": "barbell",
+      "pattern": [
+        "lunge"
+      ],
+      "modality": "W",
+      "grip": "low",
+      "shoulder_load": "low",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "barbell",
+        "rack"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "back_rack_reverse_lunge",
+      "name": "Back Rack Reverse Lunges",
+      "family": "barbell",
+      "pattern": [
+        "lunge"
+      ],
+      "modality": "W",
+      "grip": "low",
+      "shoulder_load": "low",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "barbell",
+        "rack"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "single_arm_kb_turkish_sit_up",
+      "name": "Single Arm KB Turkish Sit-ups",
+      "family": "kettlebell",
+      "pattern": [
+        "core"
+      ],
+      "modality": "W",
+      "grip": "low",
+      "shoulder_load": "high",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "kettlebell"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "dual_kb_suitcase_wall_sit",
+      "name": "Dual KB Suitcase Wall Sit",
+      "family": "kettlebell",
+      "pattern": [
+        "squat"
+      ],
+      "modality": "W",
+      "grip": "high",
+      "shoulder_load": "none",
+      "unit_default": "s",
+      "units_allowed": [
+        "s"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "kettlebell",
+        "wall"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "single_leg_wall_sit",
+      "name": "Single Leg Wall Sit",
+      "family": "bodyweight",
+      "pattern": [
+        "squat"
+      ],
+      "modality": "G",
+      "grip": "none",
+      "shoulder_load": "none",
+      "unit_default": "s",
+      "units_allowed": [
+        "s"
+      ],
+      "load_unit": null,
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "wall"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "kb_cyclist_squat",
+      "name": "KB Cyclist Squat",
+      "family": "kettlebell",
+      "pattern": [
+        "squat"
+      ],
+      "modality": "W",
+      "grip": "low",
+      "shoulder_load": "low",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "kettlebell"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "kb_goblet_spanish_squat",
+      "name": "KB Goblet Spanish Squat",
+      "family": "kettlebell",
+      "pattern": [
+        "squat"
+      ],
+      "modality": "W",
+      "grip": "low",
+      "shoulder_load": "low",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "kettlebell",
+        "band"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "dball_good_morning",
+      "name": "D-Ball Good Morning",
+      "family": "other",
+      "pattern": [
+        "hinge"
+      ],
+      "modality": "W",
+      "grip": "low",
+      "shoulder_load": "none",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "dball_carry",
+      "name": "D-Ball Carry",
+      "family": "carry",
+      "pattern": [
+        "carry"
+      ],
+      "modality": "W",
+      "grip": "low",
+      "shoulder_load": "low",
+      "unit_default": "m",
+      "units_allowed": [
+        "m"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
+    },
+    {
+      "id": "dball_clean",
+      "name": "D-Ball Clean",
+      "family": "other",
+      "pattern": [
+        "hinge"
+      ],
+      "modality": "W",
+      "grip": "high",
+      "shoulder_load": "low",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
+      "muscu": null
     }
   ]
 };
@@ -28624,7 +31324,95 @@ var mouvements = {
   strict_press: "Strict Press",
   tall_clean: "Tall Clean",
   v_ups: "V-ups",
-  zercher_squat: "Zercher Squat"
+  zercher_squat: "Zercher Squat",
+  // Import PDF K+ Perf (nbstyle69/AthleX-Manager#521, lot 15) : nom du catalogue, déjà anglais
+  muscle_snatch: "Muscle Snatch",
+  muscle_clean: "Muscle Clean",
+  hang_snatch: "Hang Snatch",
+  high_hang_snatch: "High Hang Snatch",
+  low_hang_snatch: "Low Hang Snatch",
+  hang_squat_snatch: "Hang Squat Snatch",
+  high_hang_squat_snatch: "High Hang Squat Snatch",
+  low_hang_squat_snatch: "Low Hang Squat Snatch",
+  high_hang_power_snatch: "High Hang Power Snatch",
+  low_hang_power_snatch: "Low Hang Power Snatch",
+  hang_muscle_snatch: "Hang Muscle Snatch",
+  high_hang_muscle_snatch: "High Hang Muscle Snatch",
+  hang_clean: "Hang Clean",
+  hang_squat_clean: "Hang Squat Clean",
+  high_hang_squat_clean: "High Hang Squat Clean",
+  low_hang_squat_clean: "Low Hang Squat Clean",
+  power_clean_and_jerk: "Power Clean & Jerk",
+  low_hang_power_clean_and_jerk: "Low Hang Power Clean & Jerk",
+  tall_snatch: "Tall Snatch",
+  tall_jerk: "Tall Jerk",
+  tall_split_jerk: "Tall Split Jerk",
+  power_snatch_balance: "Power Snatch Balance",
+  sots_press: "Sots Press",
+  snatch_pull: "Snatch Pull",
+  clean_high_pull: "Clean High Pull",
+  hang_snatch_high_pull: "Hang Snatch High Pull",
+  low_hang_snatch_high_pull: "Low Hang Snatch High Pull",
+  low_hang_clean_pull: "Low Hang Clean Pull",
+  romanian_deadlift_snatch_grip: "Romanian Deadlift Snatch Grip",
+  down_up: "Down-ups",
+  l_sit_hold: "L-Sit",
+  hang_l_sit: "Hang L-Sit",
+  knees_to_elbow: "Knees-to-Elbows",
+  hand_release_push_up: "Hand Release Push-ups",
+  superman_push_up: "Superman Push-ups",
+  lateral_push_up: "Lateral Push-ups",
+  ring_push_up: "Ring Push-ups",
+  ring_plank: "Ring Plank",
+  ring_pullover: "Ring Pull-over",
+  ring_body_saw: "Ring Body Saw",
+  tuck_pull_up: "Tuck Pull-Ups",
+  kipping_chest_to_ring: "Kipping Chest-to-Ring",
+  hips_to_bar: "Hips-to-Bar",
+  weighted_ring_dip: "Weighted Ring Dips",
+  weighted_pull_up: "Weighted Pull-Ups",
+  weighted_chin_up: "Weighted Chin-Ups",
+  burpee_target: "Burpees Target",
+  broad_jump: "Broad Jumps",
+  burpee_pogo: "Burpees Pogo",
+  lateral_burpee_box_jump_over: "Lateral Burpee Box Jump Over",
+  seated_box_jump: "Seated Box Jumps",
+  sprint: "Sprint",
+  zombie_squat: "Zombie Squat",
+  db_z_press: "DB Z Press",
+  kb_z_press: "KB Z Press",
+  lu_raise: "Lu Raises",
+  db_floor_press: "DB Floor Press",
+  ring_triceps_extension: "Ring Triceps Extensions",
+  ring_biceps_curl: "Ring Biceps Curls",
+  ring_face_pull: "Ring Face Pull",
+  bodyweight_triceps_extension: "Bodyweight Triceps Extensions",
+  banded_dead_bug: "Banded Deadbugs",
+  wall_dead_bug: "Wall Deadbugs",
+  side_star_plank: "Side Star Plank",
+  single_arm_plank: "Single Arm Plank",
+  side_clamshell_plank: "Side Clamshell Plank",
+  kb_plank_pull_through: "KB Plank Pull Through",
+  weighted_elbow_plank: "Weighted Elbow Plank",
+  ghd_hip_extension: "GHD Hip Extensions",
+  ring_assisted_reverse_nordic_curl: "Ring Assisted Reverse Nordic Curls",
+  plate_press: "Plate Press",
+  plate_row: "Plate Row",
+  db_crush_grip_curl: "DB Crush Grip Curl",
+  banded_leg_extension: "Banded Leg Extensions",
+  banded_seated_hamstring_curl: "Banded Seated Hamstring Curls",
+  rower_hamstring_curl: "Rower Hamstring Curls",
+  db_wall_hack_squat: "DB Wall Hack Squat",
+  barbell_split_squat: "Barbell Split Squat",
+  back_rack_reverse_lunge: "Back Rack Reverse Lunges",
+  single_arm_kb_turkish_sit_up: "Single Arm KB Turkish Sit-ups",
+  dual_kb_suitcase_wall_sit: "Dual KB Suitcase Wall Sit",
+  single_leg_wall_sit: "Single Leg Wall Sit",
+  kb_cyclist_squat: "KB Cyclist Squat",
+  kb_goblet_spanish_squat: "KB Goblet Spanish Squat",
+  dball_good_morning: "D-Ball Good Morning",
+  dball_carry: "D-Ball Carry",
+  dball_clean: "D-Ball Clean"
 };
 
 // packages/wod-engine/src/i18n/index.ts
