@@ -2,7 +2,7 @@
 -- Catalogue : 87 mouvements relevés dans les programmes K+ Perf
 -- (nbstyle69/AthleX-Manager#521, lot 15, PR 1)
 --
--- Appliquée en prod : NON.
+-- Appliquée en prod : OUI, le 19/12/2026 à 18:31:28 heure de Paris (17:31:28 UTC), sur feu vert de Nab, en une transaction (psql -X -1, PGCLIENTENCODING=UTF8) ; dump d'avant db-dumps/2026-12-19/athlex-prod-public-internal-20261219T173044Z.dump (sha256 5bdf027b3db3eb9978f94246f27ae4eceb2b84b15a7c223ae108ab574675f8ec, 147 TABLE DATA / 546 ACL / 350 POLICY) ; 325 → 412 lignes, md5 des 325 inchangé (5f836a8e…), movement_stats_keys inchangée (74, 53526120…), audit des droits 51/51.
 -- Pas de BEGIN/COMMIT dans ce fichier (le test le rejoue par \i dans sa
 -- transaction annulée) : il se joue en UNE transaction :
 --   PGCLIENTENCODING=UTF8 psql "$PROD_DB_URL" -X -1 -v ON_ERROR_STOP=1 -f <ce fichier>
