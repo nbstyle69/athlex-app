@@ -59,16 +59,28 @@ describe('movement_stats_keys ≡ normalizeMovement du client sur le catalogue',
     expect(catalogue.length).toBeGreaterThan(300);
   });
 
+  // Lot 15 de nbstyle69/AthleX-Manager#521 : rattachement aux cumuls et badges différé
+  // (décision de Nab, 19/12/2026) ; même liste dans scripts/generate-movement-stats-keys.mjs.
+  const CREDIT_DIFFERE = ['hang_clean', 'hang_snatch', 'hang_squat_clean', 'knees_to_elbow', 'snatch_pull', 'tall_snatch'];
+
   it('chaque id du catalogue est rangé exactement comme le client le résout', () => {
     const correspondances: Record<string, string> = {};
     const sans: string[] = [];
     for (const m of catalogue) {
       const cle = normalizeMovement(m.name).key;
-      if (isKnownMovementKey(cle)) correspondances[m.id] = cle;
+      if (isKnownMovementKey(cle) && !CREDIT_DIFFERE.includes(m.id)) correspondances[m.id] = cle;
       else sans.push(m.id);
     }
     expect(correspondances).toEqual(FICHIER.correspondances);
     expect(sans.sort()).toEqual([...FICHIER.sans_correspondance].sort());
+  });
+
+  it('crédit différé : chaque id exempté est au catalogue, sans badge, et le client lui donnerait une clé', () => {
+    for (const id of CREDIT_DIFFERE) {
+      const m = catalogue.find(x => x.id === id);
+      expect({ id, present: !!m, badge_key: m?.badge_key ?? null, client: m ? isKnownMovementKey(normalizeMovement(m.name).key) : false })
+        .toEqual({ id, present: true, badge_key: null, client: true });
+    }
   });
 
   it('la correspondance recouvre exactement les familles à badge du catalogue', () => {
