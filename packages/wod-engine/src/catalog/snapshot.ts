@@ -28199,6 +28199,70 @@ export const CATALOG_SNAPSHOT: Catalog = {
       "version": 1,
       "notes": "Import PDF K+ Perf (lot 15) : résolu par l'import du Manager, jamais tiré",
       "muscu": null
+    },
+    {
+      "id": "clean",
+      "name": "Clean",
+      "family": "barbell",
+      "pattern": [
+        "hinge",
+        "squat"
+      ],
+      "modality": "W",
+      "grip": "high",
+      "shoulder_load": "low",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "barbell"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF (lot 17) : « Clean » / « Snatch » seuls, résolus par l'import du Manager, jamais tirés",
+      "muscu": null
+    },
+    {
+      "id": "snatch",
+      "name": "Snatch",
+      "family": "barbell",
+      "pattern": [
+        "hinge",
+        "squat"
+      ],
+      "modality": "W",
+      "grip": "high",
+      "shoulder_load": "high",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "barbell"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF (lot 17) : « Clean » / « Snatch » seuls, résolus par l'import du Manager, jamais tirés",
+      "muscu": null
     }
   ]
 } as Catalog;

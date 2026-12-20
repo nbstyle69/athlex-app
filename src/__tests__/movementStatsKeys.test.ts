@@ -59,9 +59,9 @@ describe('movement_stats_keys ≡ normalizeMovement du client sur le catalogue',
     expect(catalogue.length).toBeGreaterThan(300);
   });
 
-  // Lot 15 de nbstyle69/AthleX-Manager#521 : rattachement aux cumuls et badges différé
+  // Lots 15 et 17 de nbstyle69/AthleX-Manager#521 : rattachement aux cumuls et badges différé
   // (décision de Nab, 19/12/2026) ; même liste dans scripts/generate-movement-stats-keys.mjs.
-  const CREDIT_DIFFERE = ['hang_clean', 'hang_snatch', 'hang_squat_clean', 'knees_to_elbow', 'snatch_pull', 'tall_snatch'];
+  const CREDIT_DIFFERE = ['hang_clean', 'hang_snatch', 'hang_squat_clean', 'knees_to_elbow', 'snatch_pull', 'tall_snatch', 'clean', 'snatch'];
 
   it('chaque id du catalogue est rangé exactement comme le client le résout', () => {
     const correspondances: Record<string, string> = {};

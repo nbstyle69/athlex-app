@@ -1180,24 +1180,24 @@ cible women_pro : ≈ 16:53
 cible men_pro : ≈ 16:53
 
 ##### apres-ma-classe #6 · {"entry":"after_class","discipline":"functional","intention":"force","format":"surprise","after_class":{"day_movements":["Snatch","Toes-to-Bar","Double Unders"],"box_wod_title":null},"profile_category":"scaled"} graine 48514
-titre : Intervalles · Echo Bike / Front Squat / Bar Facing Burpees
+titre : Intervalles · Echo Bike / DB Thruster / Burpees
 description : 4 rounds · every 4'
 description : 10 cal Echo Bike
-description : 5 Front Squat (60/43 kg)
-description : Scaled 40/30 · Inter 50/35 · RX+ 70/50 · Elite 80/55 · Pro 90/60 kg
-description : 6 Bar Facing Burpees
+description : 6 DB Thruster (15/10 kg)
+description : Scaled 10/7.5 · Inter 12.5/10 · RX+ 20/12.5 · Elite 22.5/15 · Pro 22.5/15 kg
+description : 6 Burpees
 description : Stimulus : RPE 9 — Chaque intervalle est un sprint, repos complet. Cible RX : travail ≈ 1:41 par intervalle.
 notes : Chaque intervalle est un sprint, repos complet. Score : time.
 stimulus : Chaque intervalle est un sprint, repos complet.
 ligne : 10 cal Echo Bike
-ligne : 5 Front Squat (60/43 kg)
-ligne : Scaled 40/30 · Inter 50/35 · RX+ 70/50 · Elite 80/55 · Pro 90/60 kg
-ligne : 6 Bar Facing Burpees
+ligne : 6 DB Thruster (15/10 kg)
+ligne : Scaled 10/7.5 · Inter 12.5/10 · RX+ 20/12.5 · Elite 22.5/15 · Pro 22.5/15 kg
+ligne : 6 Burpees
 cible scaled : travail ≈ 2:04 par intervalle
-cible inter : travail ≈ 1:52 par intervalle
+cible inter : travail ≈ 1:53 par intervalle
 cible rx : travail ≈ 1:41 par intervalle
 cible rxplus : travail ≈ 1:35 par intervalle
-cible elite : travail ≈ 1:29 par intervalle
+cible elite : travail ≈ 1:30 par intervalle
 cible pro : travail ≈ 1:26 par intervalle
 
 ##### apres-ma-classe #7 · {"entry":"after_class","discipline":"hybrid","intention":"aerobic","format":"surprise","budget_min":15,"after_class":{"day_movements":["traction","pompe","rameur"],"box_wod_title":"WOD du jour"},"vest":"required","profile_category":"men_pro","exclude":["rower"]} graine 56433
@@ -1404,36 +1404,26 @@ cible elite : ≈ 6 rounds
 cible pro : ≈ 7 rounds
 
 ##### apres-ma-classe #17 · {"entry":"after_class","discipline":"hybrid","intention":"aerobic","format":"surprise","budget_min":20,"after_class":{"day_movements":["Snatch","Toes-to-Bar","Double Unders"],"box_wod_title":"WOD du jour"},"vest":"optional","profile_category":"men","exclude":["pull_up"]} graine 135623
-titre : Chipper · Run / Echo Bike / Sandbag Lunges +3
-description : Chipper · for time (cap 28')
-description : 900 m Run
-description : 55 cal Echo Bike
-description : 90 m Sandbag Lunges (30/20 kg)
+titre : Continu · Row / Run / Bike Erg +1
+description : En continu 20' · rotation sans repos, score = distance totale
+description : 500 m Row
+description : 400 m Run
+description : 1000 m Bike Erg
+description : 200 m Sandbag Carry (30/20 kg)
 description : Pro 40/30 kg
-description : 150 m Farmer Carry (20/16 kg)
-description : Pro 24/16 kg
-description : 45 cal Bike Erg
-description : 35 Wall Balls (6/4 kg)
-description : Pro 9/6 kg
-description : 800 m Run
 description : Gilet lesté optionnel 9/6 kg
-description : Stimulus : RPE 7 — Course en ouverture et fermeture, stations enchaînées à allure régulière. Cible Men : ≈ 20:51, cap 28'.
-notes : Course en ouverture et fermeture, stations enchaînées à allure régulière. Score : time.
-stimulus : Course en ouverture et fermeture, stations enchaînées à allure régulière.
-ligne : 900 m Run
-ligne : 55 cal Echo Bike
-ligne : 90 m Sandbag Lunges (30/20 kg)
+description : Stimulus : RPE 6 — Zone 3, conversation difficile mais possible. Rotation sans repos jusqu'au budget. Cible Men : ≈ 5362 m.
+notes : Zone 3, conversation difficile mais possible. Rotation sans repos jusqu'au budget. Score : distance.
+stimulus : Zone 3, conversation difficile mais possible. Rotation sans repos jusqu'au budget.
+ligne : 500 m Row
+ligne : 400 m Run
+ligne : 1000 m Bike Erg
+ligne : 200 m Sandbag Carry (30/20 kg)
 ligne : Pro 40/30 kg
-ligne : 150 m Farmer Carry (20/16 kg)
-ligne : Pro 24/16 kg
-ligne : 45 cal Bike Erg
-ligne : 35 Wall Balls (6/4 kg)
-ligne : Pro 9/6 kg
-ligne : 800 m Run
-cible women : ≈ 20:51
-cible men : ≈ 20:51
-cible women_pro : ≈ 19:18
-cible men_pro : ≈ 19:18
+cible women : ≈ 5362 m
+cible men : ≈ 5362 m
+cible women_pro : ≈ 5793 m
+cible men_pro : ≈ 5793 m
 
 ##### apres-ma-classe #18 · {"entry":"after_class","discipline":"functional","intention":"force","format":"surprise","after_class":{"day_movements":["traction","pompe","rameur"],"box_wod_title":null},"profile_category":"scaled"} graine 143542
 titre : EMOM 18 · Clean & Jerk / GHD Sit-Ups / Double-unders
@@ -1661,25 +1651,25 @@ cible women_pro : ≈ 5734 m
 cible men_pro : ≈ 5734 m
 
 ##### apres-ma-classe #28 · {"entry":"after_class","discipline":"functional","intention":"mixed","format":"surprise","budget_min":15,"after_class":{"day_movements":["Snatch","Toes-to-Bar","Double Unders"],"box_wod_title":null},"profile_category":"elite","exclude":["run"],"recent_signatures":["functional|x|amrap|-|chest_to_bar:reps"]} graine 222732
-titre : Intervalles · Echo Bike / Devils Press / Burpee Broad Jumps
-description : 4 rounds · every 3'
-description : 10 cal Echo Bike
-description : 5 Devils Press (15/10 kg)
-description : Scaled 10/7.5 · Inter 12.5/10 · RX+ 20/12.5 · Elite 22.5/15 · Pro 22.5/15 kg
-description : 15 m Burpee Broad Jumps
-description : Stimulus : RPE 9 — Chaque intervalle est un sprint, repos complet. Cible RX : travail ≈ 2:08 par intervalle.
-notes : Chaque intervalle est un sprint, repos complet. Score : time.
-stimulus : Chaque intervalle est un sprint, repos complet.
-ligne : 10 cal Echo Bike
-ligne : 5 Devils Press (15/10 kg)
-ligne : Scaled 10/7.5 · Inter 12.5/10 · RX+ 20/12.5 · Elite 22.5/15 · Pro 22.5/15 kg
-ligne : 15 m Burpee Broad Jumps
-cible scaled : travail ≈ 2:39 par intervalle
-cible inter : travail ≈ 2:24 par intervalle
-cible rx : travail ≈ 2:08 par intervalle
-cible rxplus : travail ≈ 2:00 par intervalle
-cible elite : travail ≈ 1:52 par intervalle
-cible pro : travail ≈ 1:47 par intervalle
+titre : EMOM 15 · Handstand Push-ups / GHD Sit-Ups
+description : EMOM 15 · every 1:30 · 2 stations en alternance
+description : Min 1 · 10 Handstand Push-ups
+description : Scaled : Push-ups · Inter : Pike Push-Ups · Elite/Pro : Strict Handstand Push-Ups
+description : Min 2 · 10 GHD Sit-Ups
+description : Scaled/Inter : Sit-ups
+description : Stimulus : RPE 6.5 — Technique, aucun échec musculaire. Cible RX : 5 passages, travail 22-30 s / 90 s.
+notes : Technique, aucun échec musculaire. Score : reps_total.
+stimulus : Technique, aucun échec musculaire.
+ligne : Min 1 · 10 Handstand Push-ups
+ligne : Scaled : Push-ups · Inter : Pike Push-Ups · Elite/Pro : Strict Handstand Push-Ups
+ligne : Min 2 · 10 GHD Sit-Ups
+ligne : Scaled/Inter : Sit-ups
+cible scaled : 5 passages, travail 29-39 s / 90 s
+cible inter : 5 passages, travail 25-35 s / 90 s
+cible rx : 5 passages, travail 22-30 s / 90 s
+cible rxplus : 5 passages, travail 20-28 s / 90 s
+cible elite : 5 passages, travail 19-26 s / 90 s
+cible pro : 5 passages, travail 18-24 s / 90 s
 
 ##### apres-ma-classe #29 · {"entry":"after_class","discipline":"hybrid","intention":"core","format":"surprise","budget_min":20,"after_class":{"day_movements":["traction","pompe","rameur"],"box_wod_title":"WOD du jour"},"vest":"optional","profile_category":"men","exclude":["pull_up"]} graine 230651
 titre : 6 rounds · Farmer Carry / Plank Hold / Echo Bike
@@ -3793,7 +3783,7 @@ description : Reverse Grip Pushdown — 3 × 8 — charge RPE 8 — repos 1:15
 description : 
 description : Durée estimée 18'
 description : Stimulus : Dernière série à 1-2 reps de l'échec. Renseigne tes 1RM dans le calculateur pour avoir des charges en kg
-description : Après ma classe : muscles évités dos, biceps
+description : Après ma classe : muscles évités ischios, lombaires, quadriceps, fessiers, dos, biceps
 notes : Dernière série à 1-2 reps de l'échec. Renseigne tes 1RM dans le calculateur pour avoir des charges en kg
 stimulus : Dernière série à 1-2 reps de l'échec. Renseigne tes 1RM dans le calculateur pour avoir des charges en kg
 exercice : Machine Incline Press — 3 × 8 — charge RPE 8 — repos 1:30
@@ -4058,31 +4048,31 @@ note :
 titre : Full body · Tonification
 description : Musculation · Full body · Tonification · 30' · Salle
 description : 
-description : Hip Thrust Machine — 3 × 18 — charge RPE 7 — repos 40s
+description : Machine Shoulder Press — 3 × 18 — charge RPE 7 — repos 40s
 description : Machine Incline Press — 3 × 18 — charge RPE 7 — repos 40s
-description : Box Step-ups — 3 × 18 / jambe — charge RPE 7 — repos 40s
-description : DB Sumo Squat — 3 × 18 — charge RPE 7 — repos 40s
-description : Stomach Vacuum — 3 × 45 s — repos 30s
+description : Farmer Carry — 3 × 40 m — charge RPE 7 — repos 40s
+description : Incline DB Press — 3 × 18 — charge RPE 7 — repos 40s
+description : Cable Lateral Raise — 3 × 18 / bras — charge RPE 7 — repos 40s
 description : 
-description : Durée estimée 25'
+description : Durée estimée 26'
 description : Stimulus : Rythme continu, aucune série à l'échec
-description : Après ma classe : muscles évités dos, biceps
+description : Après ma classe : muscles évités ischios, lombaires, quadriceps, fessiers, dos, biceps
 notes : Rythme continu, aucune série à l'échec
 stimulus : Rythme continu, aucune série à l'échec
-exercice : Hip Thrust Machine — 3 × 18 — charge RPE 7 — repos 40s
+exercice : Machine Shoulder Press — 3 × 18 — charge RPE 7 — repos 40s
 charge : RPE 7
 note : 
 exercice : Machine Incline Press — 3 × 18 — charge RPE 7 — repos 40s
 charge : RPE 7
 note : 
-exercice : Box Step-ups — 3 × 18 / jambe — charge RPE 7 — repos 40s
+exercice : Farmer Carry — 3 × 40 m — charge RPE 7 — repos 40s
 charge : RPE 7
 note : 
-exercice : DB Sumo Squat — 3 × 18 — charge RPE 7 — repos 40s
+exercice : Incline DB Press — 3 × 18 — charge RPE 7 — repos 40s
 charge : RPE 7
 note : 
-exercice : Stomach Vacuum — 3 × 45 s — repos 30s
-charge : —
+exercice : Cable Lateral Raise — 3 × 18 / bras — charge RPE 7 — repos 40s
+charge : RPE 7
 note : 
 
 ##### musculation-apres-ma-classe #18 · {"entry":"after_class","target":"tronc","objective":"endurance","equipment":"none","level":"avance","budget_min":15,"recent_exercise_ids":["push_up","goblet_squat"],"after_class":{"day_movements":["traction","pompe","rameur"],"box_wod_title":null}} graine 143542
@@ -4324,23 +4314,18 @@ note :
 titre : Jambes · Prise de muscle
 description : Musculation · Jambes · Prise de muscle · 18' · Sans matériel
 description : 
-description : Squat sauté — 3 × 10 — charge poids du corps — repos 1:30
-description :   tempo 3-1-1
-description : Mollets unilatéraux — 3 × 16 / jambe — charge poids du corps — repos 1:15
-description : Sissy Squat — 3 × 10 — charge poids du corps — repos 1:15
+description : Mollets unilatéraux — 4 × 16 / jambe — charge poids du corps — repos 1:30
+description : Crunch With Rotation — 4 × 18 — charge poids du corps — repos 30s
 description : 
-description : Durée estimée 20'
+description : Durée estimée 15'
 description : Stimulus : Dernière série à 1-2 reps de l'échec
-description : Après ma classe : muscles évités dos, biceps
+description : Après ma classe : muscles évités ischios, lombaires, quadriceps, fessiers, dos, biceps
 notes : Dernière série à 1-2 reps de l'échec
 stimulus : Dernière série à 1-2 reps de l'échec
-exercice : Squat sauté — 3 × 10 — charge poids du corps — repos 1:30
-charge : poids du corps
-note : tempo 3-1-1
-exercice : Mollets unilatéraux — 3 × 16 / jambe — charge poids du corps — repos 1:15
+exercice : Mollets unilatéraux — 4 × 16 / jambe — charge poids du corps — repos 1:30
 charge : poids du corps
 note : 
-exercice : Sissy Squat — 3 × 10 — charge poids du corps — repos 1:15
+exercice : Crunch With Rotation — 4 × 18 — charge poids du corps — repos 30s
 charge : poids du corps
 note : 
 
@@ -4606,7 +4591,7 @@ description : Wall Triceps Extension — 3 × 15 — charge poids du corps — r
 description : 
 description : Durée estimée 17'
 description : Stimulus : Rythme continu, aucune série à l'échec. Renseigne tes 1RM dans le calculateur pour avoir des charges en kg
-description : Après ma classe : muscles évités dos, biceps
+description : Après ma classe : muscles évités ischios, lombaires, quadriceps, fessiers, dos, biceps
 notes : Rythme continu, aucune série à l'échec. Renseigne tes 1RM dans le calculateur pour avoir des charges en kg
 stimulus : Rythme continu, aucune série à l'échec. Renseigne tes 1RM dans le calculateur pour avoir des charges en kg
 exercice : Incline DB Press — 2 × 15 — charge RPE 7 — repos 40s

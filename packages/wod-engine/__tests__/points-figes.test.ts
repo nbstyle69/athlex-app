@@ -39,11 +39,13 @@ describe('1. libellés des plafonds : des clés, pas du texte affiché', () => {
 describe('2. noms de mouvement : clés des exclusions et d’« Après ma classe »', () => {
   it('noms du catalogue embarqué inchangés (324 mouvements, empreinte id=nom)', () => {
     // Les 324 d'avant, à l'identique et dans l'ordre ; le lot 15 de nbstyle69/AthleX-Manager#521
-    // ajoute 87 lignes à la fin (import K+ Perf, jamais tirées), figées à leur tour.
+    // ajoute 87 lignes à la fin (import K+ Perf, jamais tirées), figées à leur tour ; le lot 17
+    // ajoute Clean et Snatch après elles (jamais tirés), figés aussi.
     const empreinte = (ms: typeof C.movements) => createHash('sha256').update(ms.map((m) => `${m.id}=${m.name}`).join('\n')).digest('hex');
-    expect(C.movements).toHaveLength(324 + 87);
+    expect(C.movements).toHaveLength(324 + 87 + 2);
     expect(empreinte(C.movements.slice(0, 324))).toBe('e73e42e70035d20ec442ca12490192c24e304a1ca8b349dcc42cdb2d699d743f');
-    expect(empreinte(C.movements.slice(324))).toBe('ffad270e3543c85f35741e0499b5061afadbda547f91cdf74b1a52276601f164');
+    expect(empreinte(C.movements.slice(324, 411))).toBe('ffad270e3543c85f35741e0499b5061afadbda547f91cdf74b1a52276601f164');
+    expect(empreinte(C.movements.slice(411))).toBe('9db04eee2e7e06903d46af54285d792603109fdf63faf01926ed5a56edff4f08');
   });
 
   it('nameKey et resolveMovement retrouvent les mêmes mouvements', () => {
@@ -98,7 +100,9 @@ describe('3. relecture des lignes du WOD du jour (stripLine)', () => {
       { p: ['squat', 'push_v', 'lunge'], f: ['wallball', 'run'], e: ['wallball'] },
       { p: [], f: [], e: [] },
       { p: ['squat', 'lunge'], f: ['dumbbell'], e: ['dumbbell', 'bench'] },
-      { p: ['pull_v'], f: ['jump_rope'], e: ['jump_rope'] },
+      // Exception nommée, lot 17 de nbstyle69/AthleX-Manager#521 (accord de Nab, 20/12/2026) : « Snatch »
+      // se résout désormais sur la ligne Snatch du catalogue (avant : non résolu, ignoré).
+      { p: ['hinge', 'squat', 'pull_v', 'lunge'], f: ['barbell', 'jump_rope'], e: ['barbell', 'jump_rope'] },
       { p: [], f: [], e: [] },
       { p: ['push_h'], f: ['barbell'], e: ['barbell', 'bench'] },
       { p: ['squat', 'push_v', 'pull_h', 'lunge'], f: ['wallball', 'erg'], e: ['wallball', 'rower'] },
@@ -114,7 +118,8 @@ describe('3. relecture des lignes du WOD du jour (stripLine)', () => {
       { excluded: [], suggested_target: 'haut' },
       { excluded: [], suggested_target: 'haut' },
       { excluded: ['quadriceps', 'fessiers'], suggested_target: 'haut' },
-      { excluded: ['dos', 'biceps'], suggested_target: 'bas' },
+      // Exception nommée, lot 17 de nbstyle69/AthleX-Manager#521 : « Snatch » résolu (voir plus haut).
+      { excluded: ['ischios', 'lombaires', 'quadriceps', 'fessiers', 'dos', 'biceps'], suggested_target: null },
       { excluded: [], suggested_target: 'haut' },
       { excluded: ['pecs', 'triceps'], suggested_target: 'bas' },
       { excluded: ['quadriceps', 'fessiers', 'epaules', 'dos'], suggested_target: 'tronc' },

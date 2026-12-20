@@ -10,9 +10,9 @@ const active = CATALOG_SNAPSHOT.movements.filter((m) => m.active && (m.weight_fu
 const BANDS: Band[] = ['light', 'medium', 'heavy'];
 
 describe('catalogue embarqué (catalogue-v1.csv)', () => {
-  it('compte 95 mouvements metcon actifs + les legacy inactifs (+ 160 musculation seule, + 55 sans matériel A1, + 87 import K+ Perf)', () => {
+  it('compte 95 mouvements metcon actifs + les legacy inactifs (+ 160 musculation seule, + 55 sans matériel A1, + 87 import K+ Perf, + 2 Clean / Snatch)', () => {
     expect(active).toHaveLength(95);
-    expect(CATALOG_SNAPSHOT.movements.length).toBe(109 + 160 + 55 + 87);  // + 35 sans matériel (A1) ; + 87 lot 15 de nbstyle69/AthleX-Manager#521
+    expect(CATALOG_SNAPSHOT.movements.length).toBe(109 + 160 + 55 + 87 + 2);  // + 35 sans matériel (A1) ; + 87 lot 15, + 2 lot 17 de nbstyle69/AthleX-Manager#521
     expect(CATALOG_SNAPSHOT.movements.filter((m) => !m.active).every((m) => m.weight_functional === 0 && m.weight_hybrid === 0)).toBe(true);
   });
 
@@ -92,9 +92,9 @@ describe('catalogue embarqué (catalogue-v1.csv)', () => {
     }
   });
 
-  // Lot 15 de nbstyle69/AthleX-Manager#521 : lignes ajoutées sans badge, le rattachement aux
+  // Lots 15 et 17 de nbstyle69/AthleX-Manager#521 : lignes ajoutées sans badge, le rattachement aux
   // badges est un lot à part. Le mapping de l'app leur en donnerait un ; elles restent à NULL.
-  const BADGE_DIFFERE = ['hang_snatch', 'hang_clean', 'hang_squat_clean', 'tall_snatch', 'snatch_pull', 'knees_to_elbow'];
+  const BADGE_DIFFERE = ['hang_snatch', 'hang_clean', 'hang_squat_clean', 'tall_snatch', 'snatch_pull', 'knees_to_elbow', 'clean', 'snatch'];
 
   it('badge_key suit les mappings de badges de l’app pour chaque nom', () => {
     for (const m of CATALOG_SNAPSHOT.movements) {
