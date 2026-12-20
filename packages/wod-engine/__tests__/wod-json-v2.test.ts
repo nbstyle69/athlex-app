@@ -2,7 +2,9 @@
  * wod_json v2 (étude i18n « Moteur », M3), sur les 4 200 entrées de l'instantané :
  *   1. ajout seulement : la sortie française (wod_json, lignes box_wods) privée des clés ajoutées par
  *      M3 (`v`, `rendu`) est identique, au caractère près, à celle d'avant M3
- *      (`fixtures/instantane-sortie-v1.json`, relevée sur master 089db64) ; en anglais, dont le texte
+ *      (`fixtures/instantane-sortie-v1.json`, relevée sur master 089db64 ; les 89 entrées d'« Après ma
+ *      classe » dont le WOD du jour contient « Snatch » relevées à nouveau au lot 17 de
+ *      nbstyle69/AthleX-Manager#521, exception nommée : « Snatch » y est désormais résolu) ; en anglais, dont le texte
  *      suit les noms anglais depuis D1 (#530), la même sortie hors champs de texte ;
  *   2. aller-retour : chaque objet que le moteur fait enregistrer (WOD, séance Musculation,
  *      bloc de séance, jour de semaine Musculation, ligne box_wods de la programmation) porte

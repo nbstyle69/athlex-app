@@ -822,4 +822,7 @@ export const mouvements: Readonly<Record<string, string>> = {
   dball_good_morning: 'D-Ball Good Morning',
   dball_carry: 'D-Ball Carry',
   dball_clean: 'D-Ball Clean',
+  // Import PDF (nbstyle69/AthleX-Manager#521, lot 17) : nom du catalogue, déjà anglais
+  clean: 'Clean',
+  snatch: 'Snatch',
 };

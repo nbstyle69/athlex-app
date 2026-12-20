@@ -28391,6 +28391,70 @@ var CATALOG_SNAPSHOT = {
       "version": 1,
       "notes": "Import PDF K+ Perf (lot 15) : r\xE9solu par l'import du Manager, jamais tir\xE9",
       "muscu": null
+    },
+    {
+      "id": "clean",
+      "name": "Clean",
+      "family": "barbell",
+      "pattern": [
+        "hinge",
+        "squat"
+      ],
+      "modality": "W",
+      "grip": "high",
+      "shoulder_load": "low",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "barbell"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF (lot 17) : \xAB Clean \xBB / \xAB Snatch \xBB seuls, r\xE9solus par l'import du Manager, jamais tir\xE9s",
+      "muscu": null
+    },
+    {
+      "id": "snatch",
+      "name": "Snatch",
+      "family": "barbell",
+      "pattern": [
+        "hinge",
+        "squat"
+      ],
+      "modality": "W",
+      "grip": "high",
+      "shoulder_load": "high",
+      "unit_default": "reps",
+      "units_allowed": [
+        "reps"
+      ],
+      "load_unit": "kg",
+      "weight_functional": 0,
+      "weight_hybrid": 0,
+      "equipment": [
+        "barbell"
+      ],
+      "cadence": null,
+      "loads": null,
+      "rep_ranges": null,
+      "substitutions": null,
+      "variant_up": null,
+      "badge_key": null,
+      "active": true,
+      "version": 1,
+      "notes": "Import PDF (lot 17) : \xAB Clean \xBB / \xAB Snatch \xBB seuls, r\xE9solus par l'import du Manager, jamais tir\xE9s",
+      "muscu": null
     }
   ]
 };
@@ -31412,7 +31476,10 @@ var mouvements = {
   kb_goblet_spanish_squat: "KB Goblet Spanish Squat",
   dball_good_morning: "D-Ball Good Morning",
   dball_carry: "D-Ball Carry",
-  dball_clean: "D-Ball Clean"
+  dball_clean: "D-Ball Clean",
+  // Import PDF (nbstyle69/AthleX-Manager#521, lot 17) : nom du catalogue, déjà anglais
+  clean: "Clean",
+  snatch: "Snatch"
 };
 
 // packages/wod-engine/src/i18n/index.ts
