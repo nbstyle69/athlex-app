@@ -1,7 +1,7 @@
 -- ═════════════════════════════════════════════════════════════════════════════
 -- Catalogue : « Clean » et « Snatch » seuls (nbstyle69/AthleX-Manager#521, lot 17, PR 1)
 --
--- Appliquée en prod : NON.
+-- Appliquée en prod : OUI, le 20/12/2026 à 06:22:35 heure de Paris (05:22:35 UTC), sur feu vert de Nab, en une transaction (psql -X -1, PGCLIENTENCODING=UTF8) ; dump d'avant db-dumps/2026-12-20/athlex-prod-public-internal-20261220T052152Z.dump (sha256 013a32198c30bf1a17262a3ada8a9efc6a79611ec6a7654a1c6a24f9fe708958, 147 TABLE DATA / 546 ACL / 350 POLICY) ; 412 → 414 lignes, md5 des 412 inchangé (b14fc3ca…), movement_stats_keys inchangée (74, 29e0615a…), audit des droits 51/51.
 -- Pas de BEGIN/COMMIT dans ce fichier (le test le rejoue par \i dans sa
 -- transaction annulée) : il se joue en UNE transaction :
 --   PGCLIENTENCODING=UTF8 psql "$PROD_DB_URL" -X -1 -v ON_ERROR_STOP=1 -f <ce fichier>
