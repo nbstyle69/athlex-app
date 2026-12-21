@@ -405,8 +405,9 @@ BEGIN
   IF (SELECT count(*) FROM pg_trigger
        WHERE tgrelid IN ('public.box_members'::regclass, 'public.box_member_alerts'::regclass, 'public.box_invitations'::regclass)
          AND NOT tgisinternal
-         -- Gardes du plan posées après coup par 20270168 (#482), hors du périmètre de ce retour.
-         AND tgname NOT IN ('trg_box_members_plan', 'trg_box_invitations_plan')) <> 7 THEN
+         -- Gardes du plan posées après coup par 20270168 et 20270182 (#482, #684), hors du
+         -- périmètre de ce retour.
+         AND tgname NOT IN ('trg_box_members_plan', 'trg_box_invitations_plan', 'trg_box_invitations_plan_maj')) <> 7 THEN
     RAISE EXCEPTION 'F9 : après retour arrière, les déclencheurs d''origine ne sont pas les sept de la prod';
   END IF;
 END $t$;
