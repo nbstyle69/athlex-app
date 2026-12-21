@@ -7,12 +7,12 @@ import contract from './fixtures/strength-line-contract.json';
 import { parseStrengthLine, serializeStrength, StrengthComplex, StrengthEntry } from '../utils/strengthBlock';
 
 type Fields = {
-  name?: string; sets?: number; reps?: number; load?: number; unit?: string; pctOfMax?: number;
+  name?: string; sets?: number; reps?: number; load?: number; loads?: number[]; unit?: string; pctOfMax?: number;
   restSec?: number; tempo?: string; loadNote?: string; complex?: StrengthComplex;
 };
 type Case = { line: string; expected: Fields | null; serialize: boolean };
 
-const KEYS = ['name', 'sets', 'reps', 'load', 'unit', 'pctOfMax', 'restSec', 'tempo', 'loadNote', 'complex'] as const;
+const KEYS = ['name', 'sets', 'reps', 'load', 'loads', 'unit', 'pctOfMax', 'restSec', 'tempo', 'loadNote', 'complex'] as const;
 
 /** Champs du contrat ; absent = non défini ou null, reps à 0 (inconnues) = absent, unit seulement avec une charge. */
 function project(e: StrengthEntry): Fields {
@@ -21,6 +21,7 @@ function project(e: StrengthEntry): Fields {
   if (e.sets != null) out.sets = e.sets;
   if (e.reps != null && e.reps >= 1) out.reps = e.reps;
   if (e.load != null) { out.load = e.load; out.unit = e.unit; }
+  if (e.loads != null) { out.loads = e.loads; out.unit = e.unit; }
   if (e.pctOfMax != null) out.pctOfMax = e.pctOfMax;
   if (e.restSec != null) out.restSec = e.restSec;
   if (e.tempo != null) out.tempo = e.tempo;
@@ -32,11 +33,12 @@ function project(e: StrengthEntry): Fields {
 describe('contrat de format des lignes de bloc musculation (partagé avec le Manager)', () => {
   const cases = contract.cases as Case[];
 
-  it('version 2 : les cinq cas d\'origine et ceux des complexes (#454)', () => {
-    expect(contract.version).toBe(2);
-    expect(cases).toHaveLength(15);
+  it('version 3 : les cas d\'origine, des complexes (#454) et d\'un % par série (#746)', () => {
+    expect(contract.version).toBe(3);
+    expect(cases).toHaveLength(20);
     expect(cases.filter(c => c.expected?.complex)).toHaveLength(4);
-    expect(cases.filter(c => c.expected === null)).toHaveLength(6);
+    expect(cases.filter(c => c.expected?.loads)).toHaveLength(3);
+    expect(cases.filter(c => c.expected === null)).toHaveLength(8);
   });
 
   it.each(cases.map(c => [c.line, c] as const))('lit « %s »', (_line, c) => {
@@ -54,6 +56,7 @@ describe('contrat de format des lignes de bloc musculation (partagé avec le Man
     const f = c.expected!;
     const entry: StrengthEntry = {
       name: f.name!, sets: f.sets!, reps: f.reps ?? 0, load: f.load ?? null,
+      ...(f.loads != null ? { loads: f.loads } : {}),
       unit: (f.unit as StrengthEntry['unit']) ?? 'kg',
       restSec: f.restSec ?? null, tempo: f.tempo ?? null,
       ...(f.loadNote != null ? { loadNote: f.loadNote } : {}),

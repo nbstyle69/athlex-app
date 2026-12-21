@@ -33,6 +33,13 @@ export interface StrengthEntry {
   perSide?: StrengthSide | null;
   /** Charge prescrite, dans `unit`. `null` = à l'appréciation de l'athlète. */
   load: number | null;
+  /**
+   * Un % du 1RM par série (nbstyle69/athlex-app#746) : « Front Squat — 3 × 2 @
+   * 55 / 65 / 75 %1RM », autant de valeurs que de séries, deux au moins. Alors
+   * `load` vaut `null` et `unit` « %1RM » : un code qui ignore `loads`
+   * n'affiche aucune charge, jamais une fausse. Absent pour toute autre ligne.
+   */
+  loads?: number[];
   unit: StrengthLoadUnit;
   restSec: number | null;
   tempo: string | null;
@@ -129,7 +136,8 @@ export function serializeStrength(e: StrengthEntry): string {
     : `${name}${SEP}${sets} × ${reps}`;
   if (e.pctOfMax == null && e.repsUnit && e.repsUnit !== 'reps') out += ` ${e.repsUnit}`;
   if (e.pctOfMax == null && e.perSide) out += ` / ${e.perSide}`;
-  if (e.pctOfMax == null && e.load != null && e.load > 0) out += ` @ ${e.load} ${e.unit}`;
+  if (e.pctOfMax == null && e.loads?.length) out += ` @ ${e.loads.join(' / ')} %1RM`;
+  else if (e.pctOfMax == null && e.load != null && e.load > 0) out += ` @ ${e.load} ${e.unit}`;
   return out + serializeTails(e);
 }
 
@@ -192,6 +200,21 @@ function parseComplexLine(parts: string[]): StrengthEntry | null {
   };
 }
 
+const HEAD_RE = /^(\d+)\s*[x×]\s*(\d+)(?:\s*(s|m)\b)?(?:\s*\/\s*(jambe|bras|c[oô]t[eé]))?/i;
+const PCT_LIST_RE = /^\s*@\s*(\d+(?:[.,]\d+)?(?:\s*%)?(?:\s*\/\s*\d+(?:[.,]\d+)?(?:\s*%)?)+)(\s*1rm)?$/i;
+
+/**
+ * « @ 55 / 65 / 75 %1RM » : un % par série. Tolère « % » seul en fin et un %
+ * répété (« 55% / 65% »). `null` si le compte n'est pas celui des séries, s'il
+ * n'y a pas de % en fin, ou si une valeur est nulle : la ligne reste du texte.
+ */
+function parsePctList(text: string, sets: number): number[] | null {
+  const m = text.match(PCT_LIST_RE);
+  if (!m || !m[1].trim().endsWith('%')) return null;
+  const loads = m[1].split('/').map(v => parseFloat(v.replace(',', '.')));
+  return loads.length === sets && loads.every(v => v > 0) ? loads : null;
+}
+
 export function parseStrengthLine(line: string): StrengthEntry | null {
   const raw = (line ?? '').trim();
   if (!raw || /^\d/.test(raw)) return null;    // « reps d'abord » = mouvement de WOD
@@ -202,7 +225,9 @@ export function parseStrengthLine(line: string): StrengthEntry | null {
   const complex = parseComplexLine(parts);
   if (complex) return complex;
 
-  const m = parts[1].match(/^(\d+)\s*[x×]\s*(\d+)(?:\s*(s|m)\b)?(?:\s*\/\s*(jambe|bras|c[oô]t[eé]))?(?:\s*@\s*(\d+(?:[.,]\d+)?)\s*(kg|%\s*1rm|%))?$/i);
+  const head = parts[1].match(HEAD_RE);
+  const loads = head ? parsePctList(parts[1].slice(head[0].length), parseInt(head[1], 10)) : null;
+  const m = loads ? head : parts[1].match(/^(\d+)\s*[x×]\s*(\d+)(?:\s*(s|m)\b)?(?:\s*\/\s*(jambe|bras|c[oô]t[eé]))?(?:\s*@\s*(\d+(?:[.,]\d+)?)\s*(kg|%\s*1rm|%))?$/i);
   // « 3 × 15 % du max » / « 3 × 15 % » : seulement pour un mouvement de
   // gymnastique (un % de son record). Un mouvement chargé reste non reconnu.
   const pm = m ? null : parts[1].match(/^(\d+)\s*[x×]\s*(\d+(?:[.,]\d+)?)\s*%(?:\s*du\s+max)?$/i);
@@ -221,7 +246,8 @@ export function parseStrengthLine(line: string): StrengthEntry | null {
     sets: parseInt((m ?? pm)![1], 10),
     reps: m ? parseInt(m[2], 10) : 0,
     load,
-    unit: load == null ? 'kg' : unit,
+    ...(loads ? { loads } : {}),
+    unit: load == null && !loads ? 'kg' : unit,
     restSec,
     tempo,
     ...(loadNote ? { loadNote } : {}),
@@ -297,9 +323,15 @@ export function resolveStrengthLoadKg(
   return Math.round((oneRepMaxKg * e.load) / 100 / LOAD_STEP) * LOAD_STEP;
 }
 
+/** « 65 / 77.5 / 90 » : kilos d'une ligne en %1RM (un, ou un par série) ; `null` sans 1RM connu. */
+function strengthKgText(e: StrengthEntry, oneRepMaxKg: number | null | undefined): string | null {
+  const kgs = (e.loads ?? [e.load]).map(load => resolveStrengthLoadKg({ load, unit: e.unit }, oneRepMaxKg));
+  return kgs.some(kg => kg == null) ? null : kgs.join(' / ');
+}
+
 /**
  * Description d'un WOD où chaque bloc en `%1RM` porte la charge de l'athlète
- * (« … @ 80 %1RM (≈ 152.5 kg) »). Les autres lignes sont rendues intactes, et un
+ * (« … @ 80 %1RM (≈ 152.5 kg) » ; un % par série : « (≈ 65 / 77.5 / 90 kg) »). Les autres lignes sont rendues intactes, et un
  * pourcentage sans 1RM connu reste un pourcentage nu.
  *
  * `oneRepMaxFor` est injecté : ce module ne lit jamais `personal_records`
@@ -314,8 +346,8 @@ export function annotateStrengthLoads(
     .map(line => {
       const e = parseStrengthLine(line);
       if (e?.complex) return formatComplexLines(e, e.complex, oneRepMaxFor(oneRepMaxName(e)));
-      if (!e || e.unit !== '%1RM' || e.load == null) return line;
-      const kg = resolveStrengthLoadKg(e, oneRepMaxFor(e.name));
+      if (!e || e.unit !== '%1RM') return line;
+      const kg = strengthKgText(e, oneRepMaxFor(e.name));
       return kg == null ? line : `${line.trimEnd()} (≈ ${kg} kg)`;
     })
     .join('\n');
@@ -340,10 +372,10 @@ export function formatStrengthPrescription(
   if (e.perSide) out += ` / ${sideLabel(e.perSide)}`;
   const note = (e.loadNote ?? '').trim();
   const noteText = note ? ` · ${i18n.t('strengthSession.loadNote', { note })}` : '';
-  if (e.load == null || e.load <= 0) return `${out}${noteText}`;
-  out += ` @ ${e.load} ${e.unit}`;
+  if (!e.loads && (e.load == null || e.load <= 0)) return `${out}${noteText}`;
+  out += ` @ ${e.loads ? e.loads.join(' / ') : e.load} ${e.unit}`;
   if (e.unit === '%1RM') {
-    const kg = resolveStrengthLoadKg(e, oneRepMaxKg);
+    const kg = strengthKgText(e, oneRepMaxKg);
     if (kg != null) out += ` (≈ ${kg} kg)`;
   }
   return `${out}${noteText}`;
