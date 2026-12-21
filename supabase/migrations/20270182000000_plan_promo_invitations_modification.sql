@@ -2,7 +2,17 @@
 -- Codes promo et invitations : limites du plan contrôlées aussi à la
 -- modification (nbstyle69/athlex-app#684, suite de nbstyle69/AthleX-Manager#482)
 --
--- Appliquée en prod : non.
+-- Appliquée en prod : OUI, le 21/12/2026 vers 18:14:58 heure de Paris (17:14:58 UTC,
+-- lancement de psql ; la base ne garde pas l'horodatage de validation), sur feu
+-- vert de Nab, en une transaction (psql -X, ON_ERROR_STOP, BEGIN/COMMIT du
+-- fichier, PGCLIENTENCODING=UTF8), ce fichier seul ; dump d'avant
+-- db-dumps/2026-12-21/athlex-prod-public-internal-20261221T171409Z.dump
+-- (sha256 045484b252b15f24a0ca605b3776912f899c96a307d9f20d638473b7836bac16,
+-- aller-retour vérifié, 147 TABLE DATA / 546 ACL / 350 POLICY) ; précontrôle en
+-- lecture seule conforme, garde d'après passée (4 déclencheurs aux md5 attendus,
+-- gardes inchangées), audit des droits 51/51 ; test réel en transaction annulée
+-- (box passée en coach : réactivation d'un code et formule payante à régler à
+-- la box refusées, désactivation et consommation acceptées), sans trace.
 --
 -- Constat (lot 6 de #482, remarque C ; confirmé en prod en lecture seule le
 -- 21/12/2026) : trg_membership_promo_codes_plan et trg_box_invitations_plan
