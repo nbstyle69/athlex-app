@@ -421,7 +421,10 @@ SELECT 1 / 0;
 
 UPDATE public.box_subscriptions SET plan = 'box';
 DELETE FROM internal.plan_depassements;
--- 20270169 (lot 3b) dépend de box_subscriptions.plan : son retour passe d'abord.
+-- 20270182 (#684) pose des déclencheurs sur les gardes de 20270168, et 20270169
+-- (lot 3b) dépend de box_subscriptions.plan : leurs retours passent d'abord
+-- (ordre inverse des migrations).
+\i supabase/retours/20270182000000_plan_promo_invitations_modification.sql
 \i supabase/retours/20270169000000_plans_offres_descente.sql
 \i supabase/retours/20270168000000_plans_offres.sql
 
