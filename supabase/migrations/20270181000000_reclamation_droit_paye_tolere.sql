@@ -2,7 +2,16 @@
 -- Réclamation d'un droit déjà payé tolérante à la limite du plan
 -- (nbstyle69/athlex-app#664, suite de nbstyle69/AthleX-Manager#482)
 --
--- Appliquée en prod : non.
+-- Appliquée en prod : OUI, le 21/12/2026 à 16:58:58 heure de Paris (15:58:58 UTC),
+-- sur feu vert de Nab, en une transaction (psql -X, ON_ERROR_STOP, BEGIN/COMMIT
+-- du fichier, PGCLIENTENCODING=UTF8), ce fichier seul ; dump d'avant
+-- db-dumps/2026-12-21/athlex-prod-public-internal-20261221T155803Z.dump
+-- (sha256 257c943b460be8a4d1e3ba0d970202c9fd52f66e04eb11012cdacb8da021c499,
+-- aller-retour vérifié, 147 TABLE DATA / 546 ACL / 350 POLICY) ; précontrôle en
+-- lecture seule conforme (a2ab681e…, 3f32a9b1…), garde d'après c7674c56…, droits
+-- EXECUTE inchangés, audit des droits 51/51 ; test réel en transaction annulée
+-- (box coach à 30, compte créé, adhésion active, dépassement « reclamation »
+-- journalisé), sans trace.
 --
 -- Constat : un acheteur qui paie sans compte, puis crée son compte quand la
 -- box est pleine (plan coach ou coach_plus), passe par
