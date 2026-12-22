@@ -4,7 +4,8 @@
  *      M3 (`v`, `rendu`) est identique, au caractère près, à celle d'avant M3
  *      (`fixtures/instantane-sortie-v1.json`, relevée sur master 089db64 ; les 89 entrées d'« Après ma
  *      classe » dont le WOD du jour contient « Snatch » relevées à nouveau au lot 17 de
- *      nbstyle69/AthleX-Manager#521, exception nommée : « Snatch » y est désormais résolu) ; en anglais, dont le texte
+ *      nbstyle69/AthleX-Manager#521, exception nommée : « Snatch » y est désormais résolu ;
+ *      151 entrées d'« Après ma classe » relevées à nouveau pour nbstyle69/athlex-app#734, 17 nouveaux mouvements) ; en anglais, dont le texte
  *      suit les noms anglais depuis D1 (#530), la même sortie hors champs de texte ;
  *   2. aller-retour : chaque objet que le moteur fait enregistrer (WOD, séance Musculation,
  *      bloc de séance, jour de semaine Musculation, ligne box_wods de la programmation) porte
