@@ -180,7 +180,7 @@ export function buildStrengthGrid(
     // Complexe : charge sur le 1RM du mouvement de référence, séries au nom de
     // ses mouvements (jamais un libellé de 1RM ni de record de gymnastique).
     const name = e.complex ? complexMovementsText(e.complex) : e.name;
-    const kg = resolveStrengthLoadKg(e, oneRepMaxFor(oneRepMaxName(e)));
+    const oneRepMax = oneRepMaxFor(oneRepMaxName(e));
     // % du record : reps calculées, ou vides sans record (jamais inventées).
     const reps = e.pctOfMax != null ? gymRepsForPct(gymRecordFor(e.name), e.pctOfMax) ?? 0 : e.reps;
     // Reps seules : une ligne « % du max », ou un des 11 mouvements de gymnastique
@@ -200,6 +200,9 @@ export function buildStrengthGrid(
       // relèvera le plafond si une vraie séance le dépasse un jour.
       if (setIndex > MAX_SETS_PER_MOVEMENT) break;
       perMovement.set(name, setIndex);
+      // Un % par série (#746) : la série s du BLOC prend le s-ième %.
+      const load = e.loads ? e.loads[s - 1] : e.load;
+      const kg = resolveStrengthLoadKg({ load, unit: e.unit }, oneRepMax);
       out.push({
         entryIndex,
         setIndex,
@@ -210,7 +213,7 @@ export function buildStrengthGrid(
         prescribedLoadKg: kg,
         loadRequired,
         ...(e.pctOfMax != null ? { prescribedPctOfMax: e.pctOfMax } : {}),
-        ...(e.unit === '%1RM' && e.load != null && e.load > 0 ? { prescribedPct1Rm: e.load } : {}),
+        ...(e.unit === '%1RM' && load != null && load > 0 ? { prescribedPct1Rm: load } : {}),
         ...(e.complex ? { complex: { ref: e.complex.refName } } : {}),
       });
     }
