@@ -17,9 +17,8 @@ import { wodTypeColor } from '../../theme/wodTypeColor';
 import { axRadius, axSpacing, axTypography, type AxColors } from '../../theme/axTokens';
 import { WODScore } from '../../types';
 import { formatCap, formatScoreValue } from '../../utils/scoreFormat';
-import { annotateGymRepsInText, annotateStrengthLoads } from '../../utils/strengthBlock';
-import { annotateCardioLines } from '../../utils/cardioBlock';
-import { annotateShown, displayRow } from '../../services/wodRender';
+import { displayRow } from '../../services/wodRender';
+import WodBlocks from '../../components/wod/WodBlocks';
 import { useMyRecords } from '../../hooks/useMyOneRepMax';
 import {
   listProgramWods, listProgramRestDays, setProgramStartDate, ProgramWod, START_NOT_MONDAY,
@@ -359,9 +358,7 @@ export default function ProgramDetailScreen({ navigation, route }: any) {
             </View>
 
             <Text style={S.sectionLabel}>{t('programDetail.session')}</Text>
-            <Text style={S.detailDesc}>
-              {annotateShown(selected?.description ?? '', selectedShown?.description ?? '', x => annotateCardioLines(annotateGymRepsInText(annotateStrengthLoads(x, oneRepMaxFor), gymRecordFor)))}
-            </Text>
+            {!!selected && <WodBlocks wod={selected} shownDescription={selectedShown?.description ?? ''} oneRepMaxFor={oneRepMaxFor} gymRecordFor={gymRecordFor} />}
 
             {!!selectedShown?.notes && (
               <AxCard style={S.notesCard} testID="program-notes">
@@ -468,7 +465,6 @@ function createStyles(c: AxColors) {
     },
     metaBadgeText: { ...axTypography.labelSmall, color: c.textMuted },
     sectionLabel: { ...axTypography.overline, color: c.textMuted },
-    detailDesc: { ...axTypography.body, color: c.text },
     notesCard: { gap: axSpacing.sm },
     noteHeader: { flexDirection: 'row', alignItems: 'center', gap: axSpacing.sm },
     notesLabel: { ...axTypography.overline, color: c.accentText },

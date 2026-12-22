@@ -27,10 +27,9 @@ import { incrementCounter, logMovementReps, recordActivity } from '../../service
 import { formatScoreValue, normalizeScore, mapForTimeScore, formatCap } from '../../utils/scoreFormat';
 import { movementCredit } from '../../utils/wodCredit';
 import { decodeRoundsReps, encodeRoundsReps, fixedScoreType, isTimeRanked, rankableScores, roundsRepsTooHigh } from '../../utils/wodScoreType';
-import { annotateGymRepsInText, annotateStrengthLoads, parseStrengthLine, StrengthEntry } from '../../utils/strengthBlock';
-import { annotateCardioLines } from '../../utils/cardioBlock';
+import { parseStrengthLine, StrengthEntry } from '../../utils/strengthBlock';
 import { readFreeText } from '../../utils/freeTextWod';
-import { annotateShown, displayRow } from '../../services/wodRender';
+import { displayRow } from '../../services/wodRender';
 import {
   GymRecordCandidate, addStrengthSet, applyGymRecordsToGrid, buildStrengthGrid, gymRecordCandidates, isRepsOnly, logStrengthSets, removeStrengthSet,
   validStrengthSets, StrengthSetDraft, ServerStrengthSession, StrengthSourceKey,
@@ -41,6 +40,7 @@ import i18n from '../../i18n';
 import { wodTypeLabel } from '../../utils/wodTypeLabel';
 import { wodTypeColor } from '../../theme/wodTypeColor';
 import GymRecordSheet from '../../components/wod/GymRecordSheet';
+import WodBlocks from '../../components/wod/WodBlocks';
 import { MODAL_DISMISS_MS } from '../../components/ConfirmDialog';
 import StrengthSetGrid, {
   StrengthRepsScoreStatus,
@@ -890,21 +890,7 @@ export default function WODDetailScreen() {
               : i18n.t('wodDetail.programDay', { week: wod.program_week ?? '?', day: (i18n.t('wodDetail.dayNames', { returnObjects: true }) as string[])[(wod.program_day ?? 1) - 1] ?? '' })}
           </Text>
 
-          {wod.description && wod.text_mode === 'free' ? (() => {
-            // Texte libre (#453) : blocs Musculation / Cardio annotés comme en lignes, puis le
-            // reste tel quel, retours à la ligne gardés, jamais traduit ni annoté.
-            const { blocks, rest } = readFreeText(wod.description);
-            return (
-              <>
-                {blocks.length > 0 && (
-                  <Text style={S.wodDesc} testID="wod-free-blocks">{annotateCardioLines(annotateGymRepsInText(annotateStrengthLoads(blocks.join('\n'), oneRepMaxFor), gymRecordFor))}</Text>
-                )}
-                {!!rest && <Text style={S.wodDesc} testID="wod-free-text">{rest}</Text>}
-              </>
-            );
-          })() : wod.description && (
-            <Text style={S.wodDesc}>{annotateShown(wod.description, shown.description, x => annotateCardioLines(annotateGymRepsInText(annotateStrengthLoads(x, oneRepMaxFor), gymRecordFor)))}</Text>
-          )}
+          {!!wod.description && <WodBlocks wod={wod} shownDescription={shown.description} oneRepMaxFor={oneRepMaxFor} gymRecordFor={gymRecordFor} />}
           {shown.notes && (
             <AxCard style={S.notesBox} testID="wod-coach-notes">
               <Text style={S.notesLabel}>{i18n.t('wodDetail.coachNotes')}</Text>
@@ -1603,7 +1589,6 @@ function createStyles(theme: AppTheme) {
   timeCap: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   timeCapText: { ...axTypography.caption, color: c.textMuted },
   wodDate: { ...axTypography.caption, color: c.textMuted, textTransform: 'capitalize' },
-  wodDesc: { ...axTypography.body, color: c.text },
   notesBox: { gap: axSpacing.xs, padding: axSpacing.md },
   notesLabel: { ...axTypography.overline, color: c.accentText },
   notesText: { ...axTypography.bodySmall, color: c.textMuted },

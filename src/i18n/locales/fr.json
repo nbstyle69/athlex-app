@@ -2696,6 +2696,29 @@
     "saveScoreFailed": "Impossible d'enregistrer le score.",
     "roundShort": "R{{round}} · "
   },
+  "wodBlocks": {
+    "complex": "Complexe",
+    "sets_one": "{{count}} série",
+    "sets_other": "{{count}} séries",
+    "setsOf_one": "{{count}} série de {{qty}}",
+    "setsOf_other": "{{count}} séries de {{qty}}",
+    "complexes_one": "{{count}} complexe",
+    "complexes_other": "{{count}} complexes",
+    "setN": "Série {{index}}",
+    "pct": "{{pct}} %",
+    "ofBase": "de ton 1RM {{movement}}",
+    "ofLightest": "de ton 1RM le moins lourd du complexe",
+    "ofMax": "de ton max",
+    "fillRecord": "Renseigne ton record pour voir tes reps.",
+    "rest": "Repos {{rest}}",
+    "tempo": "Tempo {{tempo}}",
+    "loadNote": "Charge : {{note}}",
+    "target": "Cible",
+    "about": "environ",
+    "times": "fois",
+    "men": "hommes",
+    "women": "femmes"
+  },
   "cardio": {
     "rest": "repos {{rest}}"
   },
