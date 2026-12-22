@@ -37,15 +37,16 @@ const textes = (root: ReactTestInstance) =>
     .map(n => [].concat(n.props.children).filter(x => typeof x === 'string').join('').replace(/[  ]/g, ' '));
 
 const LIGNE = 'Complexe — 1 Deadlift + 1 Hang Power Clean + 1 Power Clean — 5 × 1 @ 75 %1RM Power Clean — repos 2:00';
-const grille = (rm: number | null) => buildStrengthGrid([parseStrengthLine(LIGNE)!], n => (n === 'Power Clean' ? rm : null));
+const grille = (rm: number | null) => buildStrengthGrid([parseStrengthLine(LIGNE)!], n => (n === 'Power Clean' ? { movement: n, kg: rm } : null));
 
 describe.each([['sombre', darkTheme], ['clair', lightTheme]] as const)('complexe (%s)', (_nom, theme) => {
-  it('1RM connu (740:658) : titre, prévu « 1 × 72.5 kg (75 %) », textes sans 1RM', async () => {
+  it('1RM connu (740:658) : titre, base « 75 % de ton 1RM Power Clean (≈ 72,5 kg) », prévu « 1 × 72,5 kg », textes sans 1RM', async () => {
     const root = await mount(<StrengthSetGrid drafts={grille(95)} onChange={jest.fn()} onAddSet={jest.fn()} />, theme);
     const t = textes(root);
     expect(t).toContain('Complexe · 1 Deadlift + 1 Hang Power Clean + 1 Power Clean');
     expect(t).toContain('Pré-rempli avec ce qui était prescrit. Corrige seulement les séries où tu as fait autre chose.');
-    expect(texte(root, 'strength-note-0')).toBe('prévu 1 × 72.5 kg (75 %)');
+    expect(texte(root, 'strength-base-0')).toBe('75 % de ton 1RM Power Clean (≈ 72,5 kg)');
+    expect(texte(root, 'strength-note-0')).toBe('prévu 1 × 72,5 kg');
     expect(texte(root, 'strength-no-load-hint'))
       .toBe('Un complexe ne change pas ton 1RM. Une série sans charge compte dans tes séries, pas dans la charge max.');
     expect(root.findAll(n => n.props.testID === 'strength-complex-no-1rm-0')).toHaveLength(0);

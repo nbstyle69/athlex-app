@@ -27,6 +27,8 @@ import { AxCard, AxStatusDot, AxTextField } from '../ax';
 import { axSpacing, axTypography } from '../../theme/axTokens';
 import i18n from '../../i18n';
 import { dateLocale } from '../../i18n/locale';
+import { decimalText, missingOneRepMaxText, movementsList, pctOfBaseText } from '../../utils/strengthBlock';
+import { weightliftingPrLabel } from '../../screens/profile/prStorage';
 
 interface Props {
   drafts: StrengthSetDraft[];
@@ -78,20 +80,44 @@ export function isComplexGrid(drafts: Pick<StrengthSetDraft, 'complex'>[]): bool
   return drafts.every(d => d.complex);
 }
 
-/** Texte à droite d'une ligne chargée (Figma 737:777) : prévu, ou « ajoutée ». */
-export function loadedRowNote(d: StrengthSetDraft): string {
+/** Le bloc est calculé sur le 1RM d'un autre mouvement : ses séries ne le changent pas. */
+const onOtherBase = (d: StrengthSetDraft) =>
+  !d.complex && d.base?.kg != null && d.base.movement !== weightliftingPrLabel(d.name);
+
+/** « 70 % de ton 1RM Power Clean (≈ 87,5 kg) », sous le titre du bloc (Figma 769:501) ; `pct` null : un % par série. */
+function baseLine(d: StrengthSetDraft, pct: number | null): string {
+  const text = pctOfBaseText(pct, d.base!.movement);
+  return pct != null && d.prescribedLoadKg != null ? `${text} (≈\u00a0${decimalText(d.prescribedLoadKg)}\u00a0kg)` : text;
+}
+
+/** Complexe en %1RM sans 1RM connu (Figma 740:741, 769:2129). */
+function complexNo1RmText(d: StrengthSetDraft): string {
+  if (d.complex?.ref != null || !d.base) return i18n.t('strengthSession.complexNo1Rm', { movement: d.base?.movement ?? d.complex?.ref });
+  const { missing } = d.base;
+  return [
+    i18n.t('strengthSession.complexNoKnown1Rm'),
+    missing.length > 0 && i18n.t('strengthSession.complexFill1Rm', { count: missing.length, movements: movementsList(missing) }),
+  ].filter(Boolean).join(' ');
+}
+
+/**
+ * Texte à droite d'une ligne chargée (Figma 737:777) : prévu, ou « ajoutée ».
+ * `samePct` : le % est déjà écrit une fois au-dessus des séries.
+ */
+export function loadedRowNote(d: StrengthSetDraft, samePct = false): string {
   if (d.isAdded) {
     return i18n.t(d.loadKg.trim() === '' ? 'strengthSession.addedSetNoLoad' : 'strengthSession.addedSet');
   }
   const pct1Rm = d.prescribedPct1Rm ?? null;
   if (d.prescribedLoadKg != null) {
-    return pct1Rm != null
-      ? i18n.t('strengthSession.plannedRepsLoadPct', { reps: d.prescribedReps, kg: d.prescribedLoadKg, pct: pct1Rm })
-      : i18n.t('strengthSession.plannedRepsLoad', { reps: d.prescribedReps, kg: d.prescribedLoadKg });
+    const kg = decimalText(d.prescribedLoadKg);
+    return pct1Rm != null && !samePct
+      ? i18n.t('strengthSession.plannedRepsLoadPct', { reps: d.prescribedReps, kg, pct: decimalText(pct1Rm) })
+      : i18n.t('strengthSession.plannedRepsLoad', { reps: d.prescribedReps, kg });
   }
   if (pct1Rm != null) {
     // Complexe sans 1RM de référence (Figma 740:741) : « prévu 1 · 75 % ».
-    return i18n.t(d.complex ? 'strengthSession.plannedRepsPctComplex' : 'strengthSession.plannedRepsPct1Rm', { reps: d.prescribedReps, pct: pct1Rm });
+    return i18n.t(d.complex ? 'strengthSession.plannedRepsPctComplex' : 'strengthSession.plannedRepsPct1Rm', { reps: d.prescribedReps, pct: decimalText(pct1Rm) });
   }
   const pct = d.prescribedPctOfMax ?? null;
   return pct != null && d.prescribedReps < 1
@@ -113,7 +139,7 @@ export default function StrengthSetGrid({ drafts, onChange, gymRecordFor, onSetG
     <View>
       <Text style={S.label}>{i18n.t('strengthSession.gridTitle')}</Text>
       <Text style={S.hint}>
-        {i18n.t(isComplexGrid(drafts) ? 'strengthSession.gridHintComplex' : 'strengthSession.gridHint')}
+        {i18n.t(drafts.every(d => d.complex || (d.base && !weightliftingPrLabel(d.name))) ? 'strengthSession.gridHintComplex' : 'strengthSession.gridHint')}
       </Text>
       {drafts.map((d, i) => {
         const first = i === 0 || drafts[i - 1].entryIndex !== d.entryIndex;
@@ -129,16 +155,30 @@ export default function StrengthSetGrid({ drafts, onChange, gymRecordFor, onSetG
         const errors = strengthFieldErrors(d);
         const kgPlaceholder = d.prescribedLoadKg == null && d.prescribedPct1Rm != null && !d.complex
           ? i18n.t('strengthSession.pct1RmPlaceholder') : i18n.t('strengthSession.kgPlaceholder');
-        // Complexe en %1RM sans 1RM du mouvement de référence (Figma 740:741).
-        const complexNo1Rm = d.complex?.ref != null && d.prescribedPct1Rm != null && d.prescribedLoadKg == null;
+        const block = drafts.filter(x => x.entryIndex === d.entryIndex);
+        const pct1Rms = new Set(block.filter(x => !x.isAdded).map(x => x.prescribedPct1Rm));
+        const samePct = d.base != null && pct1Rms.size === 1;
+        const missing1Rm = d.base && missingOneRepMaxText(d.base);
+        const otherBase = block.find(onOtherBase)?.base?.movement;
+        const complexNo1Rm = d.complex != null && d.prescribedPct1Rm != null && d.prescribedLoadKg == null;
         return (
           <View key={`${d.entryIndex}-${d.setIndex}`}>
             {first && complexNo1Rm && (
               <Text style={S.complexWarning} testID={`strength-complex-no-1rm-${d.entryIndex}`}>
-                {i18n.t('strengthSession.complexNo1Rm', { movement: d.complex?.ref })}
+                {complexNo1RmText(d)}
               </Text>
             )}
-            {first && <Text style={[S.movement, pct != null && S.movementWithPct]}>{strengthBlockTitle(d)}</Text>}
+            {first && <Text style={[S.movement, (pct != null || d.base) && S.movementWithPct]}>{strengthBlockTitle(d)}</Text>}
+            {first && d.base && (
+              <View style={S.pctBlock}>
+                <Text style={S.pctLine} testID={`strength-base-${d.entryIndex}`}>
+                  {baseLine(d, samePct ? d.prescribedPct1Rm! : null)}
+                </Text>
+                {missing1Rm && !complexNo1Rm && (
+                  <Text style={S.pctLine} testID={`strength-missing-1rm-${d.entryIndex}`}>{missing1Rm}</Text>
+                )}
+              </View>
+            )}
             {first && pct != null && (
               <View style={S.pctBlock}>
                 <Text style={S.pctLine} testID={`strength-gym-pct-${d.entryIndex}`}>
@@ -209,7 +249,7 @@ export default function StrengthSetGrid({ drafts, onChange, gymRecordFor, onSetG
                       compact
                       placeholder={kgPlaceholder}
                       inputStyle={S.loadField}
-                      value={d.loadKg}
+                      value={decimalText(d.loadKg)}
                       onChangeText={txt => onChange(i, { loadKg: normalizeDecimalInput(txt) })}
                       testID={`strength-kg-${i}`}
                       keyboardType="decimal-pad"
@@ -219,7 +259,7 @@ export default function StrengthSetGrid({ drafts, onChange, gymRecordFor, onSetG
                     style={[S.prescribed, (deviates || d.isAdded) && S.prescribedDeviates]}
                     testID={`strength-note-${i}`}
                   >
-                    {loadedRowNote(d)}
+                    {loadedRowNote(d, samePct)}
                   </Text>
                 </>
               )}
@@ -249,9 +289,15 @@ export default function StrengthSetGrid({ drafts, onChange, gymRecordFor, onSetG
                 <Text style={S.addSetText}>{i18n.t('strengthSession.addSet')}</Text>
               </TouchableOpacity>
             )}
+            {lastOfBlock && otherBase && (
+              <Text style={S.noLoadHint} testID={`strength-keep-1rm-${d.entryIndex}`}>
+                {i18n.t('strengthSession.setsKeep1Rm', { movement: otherBase })}
+              </Text>
+            )}
             {lastOfBlock && !repsOnly && d.entryIndex === lastLoadedEntry && (
               <Text style={S.noLoadHint} testID="strength-no-load-hint">
-                {i18n.t(lastLoaded?.complex ? 'strengthSession.complexNoLoadHint' : 'strengthSession.noLoadHint')}
+                {i18n.t(lastLoaded?.complex ? 'strengthSession.complexNoLoadHint'
+                  : otherBase ? 'strengthSession.noLoadHintMaxOnly' : 'strengthSession.noLoadHint')}
               </Text>
             )}
             {lastOfBlock && repsOnly && (
@@ -280,7 +326,7 @@ export default function StrengthSetGrid({ drafts, onChange, gymRecordFor, onSetG
   );
 }
 
-const fmtKg = (n: number) => String(Math.round(n * 100) / 100);
+const fmtKg = (n: number) => decimalText(Math.round(n * 100) / 100);
 
 const SAVED_AGO_KEYS = {
   justNow: 'strengthSession.savedJustNow',
@@ -425,7 +471,7 @@ export function StrengthMyLoadsCard({ drafts, maxLoadKg }: {
               <Text style={[axTypography.bodySmall, { color: c.text }]}>
                 {d.loadKg.trim() === ''
                   ? i18n.t('strengthSession.setLineNoLoad', { index: rank, count: Number(d.reps) })
-                  : i18n.t('strengthSession.setLine', { index: rank, reps: d.reps, kg: d.loadKg })}
+                  : i18n.t('strengthSession.setLine', { index: rank, reps: d.reps, kg: decimalText(d.loadKg) })}
               </Text>
               {gaps ? (
                 <Text style={[axTypography.labelSmall, { color: c.accentText }]} testID={`strength-my-loads-gap-${i}`}>{gaps}</Text>

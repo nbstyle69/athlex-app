@@ -74,9 +74,9 @@ describe('état de la séance', () => {
 describe('charge max calculée', () => {
   it('affiche la valeur calculée, lisible par le lecteur d’écran', async () => {
     const root = await mount(<StrengthMaxLoadRow maxLoadKg={102.5} />);
-    expect(texts(root)).toEqual(['Charge max (score) · calculée', '102.5 kg']);
+    expect(texts(root)).toEqual(['Charge max (score) · calculée', '102,5 kg']);
     expect(root.findByProps({ testID: 'strength-max-load' }).props.accessibilityLabel)
-      .toBe('Charge max (score) · calculée : 102.5 kg');
+      .toBe('Charge max (score) · calculée : 102,5 kg');
     expect(root.findAllByType(TextInput)).toHaveLength(0);
   });
 });
@@ -99,7 +99,7 @@ describe('même mouvement dans deux blocs', () => {
     const root = await mount(<StrengthMyLoadsCard drafts={[drafts[0], fs(0, 2, '', ''), drafts[2], drafts[3]]} maxLoadKg={75} />);
     expect(texts(root).filter(t => /^Série/.test(t))).toEqual([
       i18n.t('strengthSession.setLine', { index: 1, reps: '3', kg: '60' }),
-      i18n.t('strengthSession.setLine', { index: 1, reps: '2', kg: '72.5' }),
+      i18n.t('strengthSession.setLine', { index: 1, reps: '2', kg: '72,5' }),
       i18n.t('strengthSession.setLine', { index: 2, reps: '2', kg: '75' }),
     ]);
   });

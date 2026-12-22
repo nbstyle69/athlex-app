@@ -29,10 +29,10 @@ const SLUG_TO_LEGACY_PREFIX: Record<PrCategorySlug, string> = Object.fromEntries
 // page n'affiche pas (leçon du lot 1 sur les clés de mouvement).
 export const WEIGHTLIFTING_PR_MOVEMENTS = [
   'Back Squat', 'Front Squat', 'Deadlift', 'Bench Press', 'Strict Press',
-  'Push Press', 'Push Jerk', 'Split Jerk', 'Squat Clean', 'Power Clean',
-  'Hang Power Clean', 'Hang Squat Clean', 'Squat Snatch', 'Power Snatch',
-  'Hang Power Snatch', 'Hang Squat Snatch', 'Clean & Jerk', 'Overhead Squat',
-  'Thruster', 'Hip Thrust',
+  'Push Press', 'Push Jerk', 'Split Jerk', 'Power Jerk', 'Squat Clean', 'Power Clean',
+  'Muscle Clean', 'Hang Power Clean', 'Hang Squat Clean', 'Squat Snatch', 'Snatch Balance',
+  'Muscle Snatch', 'Power Snatch', 'Hang Power Snatch', 'Hang Squat Snatch', 'Clean & Jerk',
+  'Power Clean & Jerk', 'Overhead Squat', 'Thruster', 'Hip Thrust',
 ] as const;
 
 /**
