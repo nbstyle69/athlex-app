@@ -545,7 +545,8 @@
     "Fermer",
     "MUSCULATION",
     "SÉANCE",
-    "Back Squat 5×5 @75%\nRepos 2 min",
+    "Back Squat 5×5 @75%",
+    "Repos 2 min",
     "NOTES COACH",
     "Contrôle la descente",
     "TON RÉSULTAT",
@@ -583,7 +584,8 @@
     "EMOM",
     "Cap 12:00",
     "SÉANCE",
-    "EMOM 12\n12 Cal Row",
+    "EMOM 12",
+    "12 Cal Row",
     "Ouvrir la séance"
   ]
 }

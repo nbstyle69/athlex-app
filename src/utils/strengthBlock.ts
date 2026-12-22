@@ -85,7 +85,7 @@ function sanitizeName(name: string): string {
   return name.replace(/^[\d\s×x.,:—–-]+/, '').replace(/\s+[—–-]\s+/g, ' ').trim();
 }
 
-function formatRest(sec: number): string {
+export function formatRest(sec: number): string {
   const m = Math.floor(sec / 60);
   const s = sec % 60;
   return m > 0 ? `${m}:${String(s).padStart(2, '0')}` : `${s}s`;
@@ -426,7 +426,7 @@ export function annotateStrengthLoads(
 }
 
 /** Côté d'un exercice unilatéral, traduit (« jambe » / « leg ») ; la valeur interne reste française. */
-function sideLabel(side: StrengthSide): string {
+export function sideLabel(side: StrengthSide): string {
   return i18n.t(`strengthSession.side.${side === 'côté' ? 'cote' : side}`);
 }
 

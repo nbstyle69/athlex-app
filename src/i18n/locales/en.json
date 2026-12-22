@@ -2696,6 +2696,29 @@
     "saveScoreFailed": "Couldn't save the score.",
     "roundShort": "R{{round}} · "
   },
+  "wodBlocks": {
+    "complex": "Complex",
+    "sets_one": "{{count}} set",
+    "sets_other": "{{count}} sets",
+    "setsOf_one": "{{count}} set of {{qty}}",
+    "setsOf_other": "{{count}} sets of {{qty}}",
+    "complexes_one": "{{count}} complex",
+    "complexes_other": "{{count}} complexes",
+    "setN": "Set {{index}}",
+    "pct": "{{pct}}%",
+    "ofBase": "of your {{movement}} 1RM",
+    "ofLightest": "of the lightest 1RM in the complex",
+    "ofMax": "of your max",
+    "fillRecord": "Enter your record to see your reps.",
+    "rest": "Rest {{rest}}",
+    "tempo": "Tempo {{tempo}}",
+    "loadNote": "Load: {{note}}",
+    "target": "Target",
+    "about": "about",
+    "times": "times",
+    "men": "men",
+    "women": "women"
+  },
   "cardio": {
     "rest": "rest {{rest}}"
   },

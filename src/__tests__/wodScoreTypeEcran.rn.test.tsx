@@ -150,6 +150,9 @@ async function type(root: ReactTestInstance, id: string, text: string) {
   if (!input) throw new Error(`champ introuvable : ${id}`);
   await act(async () => { input.props.onChangeText(text); });
 }
+// Un nombre et son mouvement sont liés par une espace insécable : même mot, même ligne.
+const freeText = (root: ReactTestInstance) => byId(root, 'wod-free-text').map(n => hostText(n).replace(/\u00a0/g, ' '));
+const blocks = (root: ReactTestInstance) => byId(root, 'wod-block').map(n => texts(n).join(' | ').replace(/\u00a0/g, ' '));
 const hostText = (n: ReactTestInstance): string => n.children.map(ch => (typeof ch === 'string' ? ch : hostText(ch))).join('');
 function texts(root: ReactTestInstance, inModal = false): string[] {
   const scope = inModal ? root.findAll(n => n.type === Modal && n.props.visible)[0] : root;
@@ -278,7 +281,7 @@ describe('Sans score : « Marquer comme faite »', () => {
 describe('texte libre', () => {
   it('affiché tel quel (retours à la ligne gardés, aucune annotation)', async () => {
     const root = await mount({ ...WOD, wod_type: 'for-time', score_type: 'time', text_mode: 'free', description: RXP });
-    expect(byId(root, 'wod-free-text').map(hostText)).toEqual([RXP]);
+    expect(freeText(root)).toEqual([RXP]);
   });
 
   it('temps fini : crédit des mouvements reconnus ; capé : rien', async () => {
@@ -295,13 +298,15 @@ describe('texte libre', () => {
 describe('texte libre + blocs Musculation / Cardio (#453 PR 3b)', () => {
   const SQUAT = 'Back Squat — 5 × 3 @ 100 kg — repos 2:00';
   const ROW = 'Row ~ 2 × 500 m ~ repos 1:30';
+  const SQUAT_SHOWN = 'Back Squat | 5 séries de 3 reps | 100 kg | Repos 2:00';
+  const ROW_SHOWN = 'Row | 2 × 500 m | Repos 1:30';
   const METCON = 'For time\n21 thrusters @43/29 + 21 pull-ups';
 
   it('série au milieu du texte : du texte tel quel, ni grille ni crédit de bloc', async () => {
     const desc = `${METCON}\n${SQUAT}\n${ROW}`;
     const root = await mount({ ...WOD, wod_type: 'for-time', score_type: 'time', text_mode: 'free', description: desc });
-    expect(byId(root, 'wod-free-blocks')).toHaveLength(0);
-    expect(byId(root, 'wod-free-text').map(hostText)).toEqual([desc]);
+    expect(blocks(root)).toEqual([]);
+    expect(freeText(root)).toEqual([desc]);
     await press(root, 'enter-score');
     expect(byId(root, 'strength-kg-0')).toHaveLength(0);
     await type(root, 'score-time-min', '11');
@@ -314,14 +319,14 @@ describe('texte libre + blocs Musculation / Cardio (#453 PR 3b)', () => {
 
   it('sans bloc : inchangé (aucune ligne de bloc affichée à part)', async () => {
     const root = await mount({ ...WOD, wod_type: 'for-time', score_type: 'time', text_mode: 'free', description: RXP });
-    expect(byId(root, 'wod-free-blocks')).toHaveLength(0);
-    expect(byId(root, 'wod-free-text').map(hostText)).toEqual([RXP]);
+    expect(blocks(root)).toEqual([]);
+    expect(freeText(root)).toEqual([RXP]);
   });
 
   it('Musculation : bloc affiché à part, reste tel quel ; grille ouverte, séries validées (validate_strength_session)', async () => {
     const root = await mount({ ...WOD, wod_type: 'strength', score_type: 'weight', text_mode: 'free', description: `${SQUAT}\n\n${METCON}` });
-    expect(byId(root, 'wod-free-blocks').map(hostText)).toEqual([SQUAT]);
-    expect(byId(root, 'wod-free-text').map(hostText)).toEqual([METCON]);
+    expect(blocks(root)).toEqual([SQUAT_SHOWN]);
+    expect(freeText(root)).toEqual([METCON]);
     await press(root, 'enter-score');
     expect(byId(root, 'score-value')).toHaveLength(0);
     expect(byId(root, 'strength-kg-4')).toHaveLength(1);
@@ -336,7 +341,7 @@ describe('texte libre + blocs Musculation / Cardio (#453 PR 3b)', () => {
 
   it('Cardio : série créditée en plus du metcon du reste, une seule fois', async () => {
     const root = await mount({ ...WOD, wod_type: 'for-time', score_type: 'time', text_mode: 'free', description: `${ROW}\n${METCON}` });
-    expect(byId(root, 'wod-free-blocks').map(hostText)).toEqual(['Row · 2 × 500 m · repos 1:30']);
+    expect(blocks(root)).toEqual([ROW_SHOWN]);
     await press(root, 'enter-score');
     await type(root, 'score-time-min', '11');
     await press(root, 'score-submit');
@@ -347,8 +352,8 @@ describe('texte libre + blocs Musculation / Cardio (#453 PR 3b)', () => {
 
   it('les deux : grille de séries dans la saisie, séries journalisées, cardio crédité', async () => {
     const root = await mount({ ...WOD, wod_type: 'for-time', score_type: 'time', text_mode: 'free', description: `${SQUAT}\n${ROW}\n\n${METCON}` });
-    expect(byId(root, 'wod-free-blocks').map(hostText)).toEqual([`${SQUAT}\nRow · 2 × 500 m · repos 1:30`]);
-    expect(byId(root, 'wod-free-text').map(hostText)).toEqual([METCON]);
+    expect(blocks(root)).toEqual([SQUAT_SHOWN, ROW_SHOWN]);
+    expect(freeText(root)).toEqual([METCON]);
     await press(root, 'enter-score');
     expect(byId(root, 'strength-kg-4')).toHaveLength(1);
     await type(root, 'score-time-min', '11');

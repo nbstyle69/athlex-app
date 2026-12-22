@@ -21,6 +21,7 @@ import { whiteboardRows } from '../services/wodGenerator';
 import { computeCompletedMovements } from '../utils/movementParser';
 import { parseStrengthLine } from '../utils/strengthBlock';
 import { displayStimulusNote } from '../services/wodRender';
+import { lostInfo } from './helpers/wodInfo';
 import { CHEMINS } from '../../packages/wod-engine/__tests__/instantane/chemins';
 import {
   BANK_V1, CATALOG_SNAPSHOT, exerciseLine, generateBlocC, generateMuscu, renderFromWodJson,
@@ -222,6 +223,8 @@ async function remount(el: () => React.ReactElement, langue: 'fr' | 'en') {
   if (renderer) await act(async () => renderer.unmount());
   return mount(el(), langue);
 }
+/** Description en blocs (`WodBlocks`), une ligne par information. */
+const blocs = (root: ReactTestInstance) => texts(byID(root, 'wod-blocks')).join('\n');
 const byID = (root: ReactTestInstance, id: string) => root.findAll((n) => n.props.testID === id && typeof n.type === 'string')[0];
 async function press(root: ReactTestInstance, id: string) {
   const n = root.findAll((x) => x.props.testID === id && typeof x.props.onPress === 'function')[0];
@@ -288,12 +291,12 @@ describe('détail de WOD', () => {
     const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' } as never);
     let root = await mount(detail(BOX_METCON)(), 'fr');
     expect(hostText(byID(root, 'wod-detail-title'))).toBe(BOX_METCON.title);
-    expect(texts(root)).toContain(BOX_METCON.description);
+    expect(lostInfo(BOX_METCON.description, blocs(root))).toEqual([]);
     expect(texts(root)).toContain(BOX_METCON.notes);
 
     root = await remount(detail(BOX_METCON), 'en');
     expect(hostText(byID(root, 'wod-detail-title'))).toBe(EN(BOX_METCON).title);
-    expect(texts(root)).toContain(EN(BOX_METCON).description);
+    expect(lostInfo(EN(BOX_METCON).description, blocs(root))).toEqual([]);
     expect(texts(root)).toContain(displayStimulusNote(METCON, 'en'));
     expect(texts(root)).not.toContain(BOX_METCON.notes);
     await press(root, 'header-share');
@@ -311,23 +314,23 @@ describe('détail de WOD', () => {
   it('WOD du Manager : titre, description et notes enregistrés, même en anglais', async () => {
     const root = await mount(detail(MANAGER)(), 'en');
     expect(hostText(byID(root, 'wod-detail-title'))).toBe(MANAGER.title);
-    expect(texts(root)).toEqual(expect.arrayContaining([MANAGER.description, MANAGER.notes]));
+    expect(texts(root)).toEqual(expect.arrayContaining([...MANAGER.description.split('\n').map((l: string) => l.replace(/(\d) /g, '$1\u00a0')), MANAGER.notes]));
   });
 
   it('séance de force : ≈ kg reporté sur les lignes anglaises, grille de force identique FR / EN', async () => {
     const prescriptions: unknown[] = [];
     let root = await mount(detail(FORCE)(), 'fr');
-    const fr = texts(root).find((x) => x.startsWith(FORCE.description.split('\n')[0]))!;
-    expect(fr).toMatch(/\(≈ [\d,]+\u00a0kg, sur ton 1RM .+\)/);
+    const fr = blocs(root);
+    expect(lostInfo(FORCE.description, fr)).toEqual([]);
+    expect(fr).toMatch(/≈\u00a0[\d,]+\u00a0kg\n\d+\u00a0% de ton 1RM /);
     prescriptions.push(strengthSets.loadStrengthGrid.mock.calls.at(-1)?.[1]);
     strengthSets.loadStrengthGrid.mockClear();
     root = await remount(detail(FORCE), 'en');
-    const enLignes = EN(FORCE).description.split('\n');
-    const en = texts(root).find((x) => x.startsWith(enLignes[0]))!;
-    expect(en.split('\n')).toHaveLength(enLignes.length);
-    expect(en.match(/≈ [\d.]+\u00a0kg/g)).toEqual(fr.replace(/(\d),(\d)/g, '$1.$2').match(/≈ [\d.]+\u00a0kg/g));
-    expect(en).toMatch(/based on your .+ 1RM\)/);
-    expect(en).not.toContain('repos');
+    const en = blocs(root);
+    expect(lostInfo(EN(FORCE).description, en)).toEqual([]);
+    expect(en.match(/≈\u00a0[\d.]+\u00a0kg/g)).toEqual(fr.replace(/(\d),(\d)/g, '$1.$2').match(/≈\u00a0[\d.]+\u00a0kg/g));
+    expect(en).toMatch(/\d% of your .+ 1RM/);
+    expect(en).not.toMatch(/repos/i);
     prescriptions.push(strengthSets.loadStrengthGrid.mock.calls.at(-1)?.[1]);
     expect(prescriptions[0]).toBeDefined();
     expect((prescriptions[0] as unknown[]).length).toBeGreaterThan(0);
@@ -342,7 +345,7 @@ describe('détail de WOD', () => {
     expect(fr.length).toBeGreaterThan(0);
     strengthSets.loadStrengthGrid.mockClear();
     root = await remount(detail(UNI), 'en');
-    expect(texts(root)).toContain(en);
+    expect(lostInfo(en, blocs(root))).toEqual([]);
     expect(strengthSets.loadStrengthGrid).toHaveBeenCalledTimes(1);
     expect(strengthSets.loadStrengthGrid.mock.calls[0][1]).toEqual(fr);
   });
@@ -421,18 +424,27 @@ describe('détail de programme', () => {
     let root = await mount(ecran(), 'fr');
     expect(texts(root)).toEqual(expect.arrayContaining([FORCE.title, FORCE.description, MANAGER.title, MANAGER.description]));
     await press(root, 'program-wod-pF');
-    expect(texts(root).some((x) => x.startsWith(FORCE.description.split('\n')[0]) && /\(≈ [\d,]+\u00a0kg, sur ton 1RM .+\)/.test(x))).toBe(true);
+    expect(lostInfo(FORCE.description, blocs(root))).toEqual([]);
+    expect(blocs(root)).toMatch(/≈\u00a0[\d,]+\u00a0kg\n\d+\u00a0% de ton 1RM /);
 
     root = await remount(ecran, 'en');
     expect(texts(root)).toEqual(expect.arrayContaining([EN(FORCE).title, EN(FORCE).description, MANAGER.title, MANAGER.description]));
     expect(texts(root)).not.toContain(FORCE.title);
     await press(root, 'program-wod-pF');
-    const desc = texts(root).find((x) => x.startsWith(EN(FORCE).description.split('\n')[0]) && x.includes('≈'))!;
-    expect(desc).toMatch(/\(≈ [\d.]+\u00a0kg, based on your .+ 1RM\)/);
-    expect(desc).not.toContain('repos');
+    expect(lostInfo(EN(FORCE).description, blocs(root))).toEqual([]);
+    expect(blocs(root)).toMatch(/≈\u00a0[\d.]+\u00a0kg\n\d+% of your .+ 1RM/);
+    expect(blocs(root)).not.toMatch(/repos/i);
     if (EN(FORCE).notes) expect(texts(root)).toContain(EN(FORCE).notes);
     await press(root, 'program-wod-pG');
     expect(texts(root)).toEqual(expect.arrayContaining([MANAGER.title, MANAGER.notes]));
+  });
+
+  it('texte libre : les mots du coach, sans mise en forme', async () => {
+    const description = 'Par équipe de 2 :\n\n15 Thruster (43/30 kg)';
+    mockProgram.wods = [{ ...PROG_MANAGER, id: 'pL', text_mode: 'free', description }];
+    const root = await mount(ecran(), 'en');
+    await press(root, 'program-wod-pL');
+    expect(hostText(byID(root, 'wod-free-text')).replace(/\u00a0/g, ' ')).toBe(description);
   });
 });
 

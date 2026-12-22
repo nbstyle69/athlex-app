@@ -532,14 +532,14 @@ describe('Ma Box + Réservation, anglais : aucun texte français', () => {
     const en = collect(await v.run());
     const DATA = dataTexts();
     const fr =(BEFORE as Record<string, string[]>)[name];
-    const strip = (s: string) => s.replace(/^(placeholder|a11y): /, '').replace(/^ALERTE \| /, '');
+    const strip = (s: string) => s.replace(/^(placeholder|a11y): /, '').replace(/^ALERTE \| /, '').replace(/(\d)\u00a0/g, '$1 ');
     const shown = en.filter((s) => s !== '── fenêtre ──');
     // Un accent ne s'écrit pas en anglais : c'est du français.
     const french = shown.filter((s) => ACCENT.test(strip(s)) && !DATA.has(strip(s).toLowerCase()));
     // Texte resté identique à l'instantané français : non traduit, sauf donnée de box ou libellé identique par nature.
     const frSet = new Set(fr.map((s) => s.toLowerCase()));
     const unchanged = shown.filter((s) => frSet.has(s.toLowerCase()) && /\p{L}{2,}/u.test(strip(s))
-      && !strip(s).split('\n').every((l) => DATA.has(l.toLowerCase())) && !strictAllowed(strip(s)) && !SAME_IN_EN.some((re) => re.test(strip(s))));
+      && !strip(s).split(/\n|, /).every((l) => DATA.has(l.toLowerCase())) && !strictAllowed(strip(s)) && !SAME_IN_EN.some((re) => re.test(strip(s))));
     expect({ name, french, unchanged }).toEqual({ name, french: [], unchanged: [] });
   });
 });
