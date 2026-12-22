@@ -199,7 +199,7 @@ describe('requêtes : wod_json est chargé avec le texte des séances de program
 });
 
 describe('annotateShown — annotations calculées sur le texte enregistré, reportées sur le texte affiché', () => {
-  const kg = (txt: string) => annotateStrengthLoads(txt, () => 100);
+  const kg = (txt: string) => annotateStrengthLoads(txt, movement => ({ movement, kg: 100 }));
   const tout = (txt: string) => annotateCardioLines(annotateGymRepsInText(kg(txt), () => 30));
   const box = () => [...parForme['seance-de-box'], ...parForme.programmation];
 
@@ -222,7 +222,7 @@ describe('annotateShown — annotations calculées sur le texte enregistré, rep
         if (a === f) { expect(out[i]).toBe(ligne); return; }
         vues++;
         const suffixe = a.slice(f.trimEnd().length);
-        expect(suffixe).toMatch(/^ \(≈ [\d.]+ kg\)$/);
+        expect(suffixe).toMatch(/^ \(≈ [\d,]+\u00a0kg, sur ton 1RM .+\)$/);
         expect(out[i]).toBe(ligne.trimEnd() + suffixe);
         expect(out[i]).not.toBe(a);
       });

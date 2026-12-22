@@ -14,6 +14,7 @@ import {
 import { weightliftingPrLabel } from '../screens/profile/prStorage';
 import { movementCredit } from '../utils/wodCredit';
 import { readFreeText } from '../utils/freeTextWod';
+import type { OneRepMaxFor } from '../utils/oneRepMaxBase';
 
 jest.mock('../lib/supabase', () => ({ supabase: {} }));
 
@@ -25,7 +26,7 @@ const formatStrengthPrescription = (...a: Parameters<typeof formater>) => ns(for
 const LIGNE = 'Complexe — 1 Deadlift + 1 Hang Power Clean + 1 Power Clean — 5 × 1 @ 75 %1RM Power Clean — repos 2:00';
 // 1RM fictifs : Power Clean 95 kg (75 % → 71,25 → 72,5 au pas de 2,5), Deadlift 180 kg.
 const RM: Record<string, number> = { 'Power Clean': 95, Deadlift: 180 };
-const oneRepMaxFor = (n: string) => RM[n] ?? null;
+const oneRepMaxFor = (n: string) => (RM[n] ? { movement: n, kg: RM[n] } : null);
 
 beforeEach(async () => { await i18n.changeLanguage('fr'); });
 
@@ -42,12 +43,12 @@ describe('non-régression : les lignes existantes donnent le même résultat qu�
 describe('détail du WOD (Figma 740:502)', () => {
   it('deux lignes : mouvements, puis séries @ % du 1RM de référence (≈ kg) — repos', () => {
     expect(annotateStrengthLoads(LIGNE, oneRepMaxFor)).toBe(
-      'Complexe : 1 Deadlift + 1 Hang Power Clean + 1 Power Clean\n5 × 1 @ 75 % de ton 1RM Power Clean (≈ 72.5 kg) — repos 2:00',
+      'Complexe : 1 Deadlift + 1 Hang Power Clean + 1 Power Clean\n5 × 1 @ 75 % de ton 1RM Power Clean (≈ 72,5 kg) — repos 2:00',
     );
   });
   it('la charge se calcule sur le 1RM du mouvement de référence, pas sur un autre du complexe', () => {
     const l = 'Complexe — 1 Power Clean + 1 Deadlift — 3 × 1 @ 50 %1RM Power Clean';
-    expect(annotateStrengthLoads(l, oneRepMaxFor)).toContain('(≈ 47.5 kg)');
+    expect(annotateStrengthLoads(l, oneRepMaxFor)).toContain('(≈ 47,5 kg)');
     expect(annotateStrengthLoads(l, oneRepMaxFor)).not.toContain('90 kg');
   });
   it('sans 1RM de référence : le pourcentage reste nu', () => {
@@ -69,8 +70,8 @@ describe('détail du WOD (Figma 740:502)', () => {
       .toEqual(['Notes libres', '21 Thrusters (43 kg)']);
   });
   it('liste du back-office : une ligne', () => {
-    expect(formatStrengthPrescription(parseStrengthLine(LIGNE)!, 95)).toBe(
-      'Complexe : 1 Deadlift + 1 Hang Power Clean + 1 Power Clean · 5 × 1 @ 75 % de ton 1RM Power Clean (≈ 72.5 kg) — repos 2:00',
+    expect(formatStrengthPrescription(parseStrengthLine(LIGNE)!)).toBe(
+      'Complexe : 1 Deadlift + 1 Hang Power Clean + 1 Power Clean · 5 × 1 @ 75 % de ton 1RM Power Clean — repos 2:00',
     );
   });
   it('un complexe est un bloc de force (éditeur du back-office)', () => {
@@ -79,7 +80,7 @@ describe('détail du WOD (Figma 740:502)', () => {
 });
 
 describe('grille (Figma 740:658 / 740:741)', () => {
-  const grille = (rm: (n: string) => number | null = oneRepMaxFor) => buildStrengthGrid([parseStrengthLine(LIGNE)!], rm);
+  const grille = (rm: OneRepMaxFor = oneRepMaxFor) => buildStrengthGrid([parseStrengthLine(LIGNE)!], rm);
 
   it('séries × complexe préremplies, charge du 1RM de référence, champ kg', () => {
     const g = grille();

@@ -33,7 +33,7 @@ describe('buildStrengthGrid', () => {
   it('résout un %1RM depuis le 1RM connu de l’athlète', () => {
     const grid = buildStrengthGrid(
       [entry({ sets: 2, reps: 3, load: 80, unit: '%1RM' })],
-      name => (name === 'Back Squat' ? 150 : null),
+      name => (name === 'Back Squat' ? { movement: name, kg: 150 } : null),
     );
     expect(grid.map(d => d.loadKg)).toEqual(['120', '120']);
   });

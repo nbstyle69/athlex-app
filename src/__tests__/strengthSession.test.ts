@@ -333,7 +333,7 @@ describe('même mouvement dans deux blocs', () => {
     'Front Squat — 2 × 2 @ 75 %1RM — tempo 2" pause en bas',
   ]);
   const COMPLEXE = entries(['Complexe — 5 × 1 @ 60 %1RM', 'Complexe — 5 × 1 @ 60 %1RM']);
-  const oneRm = (name: string) => (name === 'Front Squat' ? 100 : null);
+  const oneRm = (name: string) => (name === 'Front Squat' ? { movement: name, kg: 100 } : null);
   const fsGrid = () => buildStrengthGrid(FRONT_SQUAT, oneRm);
   /** Ce que Nab tape : chaque série a sa charge (bloc 1 : 60, 62,5 ; bloc 2 : 72,5, 75). */
   const fsTyped = () => fsGrid().map((d, i) => ({ ...d, loadKg: ['60', '62.5', '72.5', '75'][i] }));
@@ -682,7 +682,7 @@ describe('G3 bis : reps seules réservées à la gymnastique', () => {
 
 describe('Charge facultative (nbstyle69/AthleX-Manager#453, PR 4b)', () => {
   const LIGNES = ['Deadlift — 2 × 2 @ 86 %1RM', 'Back Squat — 2 × 5 @ 75 %1RM', 'Pull-ups — 2 × 8 @ 10 kg'];
-  const rm = (n: string) => (n === 'Deadlift' ? 223 : null);
+  const rm = (n: string) => (n === 'Deadlift' ? { movement: n, kg: 223 } : null);
   const grille = (lignes: string[]) => buildStrengthGrid(lignes.map(l => parseStrengthLine(l)!), rm);
   const serie = (over: Partial<ServerSet>): ServerSet => ({
     id: 's1', movement: 'Pull-ups', movement_label: null, set_index: 1, reps: 25, load_kg: null,
@@ -692,7 +692,7 @@ describe('Charge facultative (nbstyle69/AthleX-Manager#453, PR 4b)', () => {
   it('%1RM : charge préremplie au même arrondi que l’annotation « ≈ kg » ; sans 1RM, champ vide et % retenu', () => {
     const d = grille(LIGNES);
     expect(d[0]).toMatchObject({ loadKg: '192.5', prescribedLoadKg: 192.5, prescribedPct1Rm: 86 });
-    expect(annotateStrengthLoads(LIGNES[0], rm)).toContain(`(≈ ${d[0].loadKg} kg)`);
+    expect(annotateStrengthLoads(LIGNES[0], rm)).toContain(`(≈ ${d[0].loadKg.replace('.', ',')}\u00a0kg, sur ton 1RM Deadlift)`);
     expect(d[2]).toMatchObject({ loadKg: '', prescribedLoadKg: null, prescribedPct1Rm: 75, loadRequired: true });
     expect(d[4]).toMatchObject({ loadKg: '10', prescribedLoadKg: 10 });
     expect(d[4].prescribedPct1Rm).toBeUndefined();

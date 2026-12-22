@@ -33,10 +33,10 @@ function project(e: StrengthEntry): Fields {
 describe('contrat de format des lignes de bloc musculation (partagé avec le Manager)', () => {
   const cases = contract.cases as Case[];
 
-  it('version 3 : les cas d\'origine, des complexes (#454) et d\'un % par série (#746)', () => {
-    expect(contract.version).toBe(3);
-    expect(cases).toHaveLength(20);
-    expect(cases.filter(c => c.expected?.complex)).toHaveLength(4);
+  it('version 4 : les cas d\'origine, des complexes (#454), d\'un % par série (#746), du moins lourd et d\'une référence hors du complexe (#752)', () => {
+    expect(contract.version).toBe(4);
+    expect(cases).toHaveLength(24);
+    expect(cases.filter(c => c.expected?.complex)).toHaveLength(8);
     expect(cases.filter(c => c.expected?.loads)).toHaveLength(3);
     expect(cases.filter(c => c.expected === null)).toHaveLength(8);
   });

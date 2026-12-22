@@ -17,6 +17,7 @@
 import { annotateGymReps, gymPrLabel } from '../screens/home/gymZones';
 import { weightliftingPrLabel } from '../screens/profile/prStorage';
 import i18n from '../i18n';
+import { oneRepMaxMovement, OneRepMaxFor } from './oneRepMaxBase';
 
 export type StrengthLoadUnit = 'kg' | '%1RM';
 /** Unité des « reps » : répétitions (défaut), secondes (gainage) ou mètres (carry). */
@@ -59,15 +60,20 @@ export interface StrengthEntry {
    * Complexe (nbstyle69/AthleX-Manager#454) : « Complexe — 1 Deadlift + 1 Power
    * Clean — 5 × 1 @ 75 %1RM Power Clean ». `name` vaut « Complexe », `sets` × `reps`
    * sont les séries × répétitions du complexe entier. Un complexe n'a jamais de
-   * 1RM propre : un %1RM se calcule sur celui de `refName` (un des mouvements).
+   * 1RM propre : un %1RM se calcule sur celui de `refName`, ou sur `lightest`.
    */
   complex?: StrengthComplex;
 }
 
 export interface StrengthComplex {
   movements: { reps: number; name: string }[];
-  /** Mouvement de référence d'une charge en %1RM ; `null` pour une charge en kg ou libre. */
+  /**
+   * Mouvement de référence d'une charge en %1RM : un des mouvements, ou un autre
+   * mouvement à 1RM (« Clean & Jerk ») ; `null` pour une charge en kg, libre ou `lightest`.
+   */
   refName: string | null;
+  /** « @ 70 %1RM le moins lourd » : la plus petite base des mouvements, propre à chaque athlète. */
+  lightest?: true;
 }
 
 const SEP = ' — ';
@@ -97,6 +103,9 @@ function parseRest(text: string): number | null {
 /** Nom d'un complexe dans le texte du WOD (français, relu par le parseur). */
 const COMPLEX_NAME = 'Complexe'; // i18n-ignore : texte du WOD enregistré, relu par parseStrengthLine
 
+/** Référence « la plus petite base du complexe », à la place d'un nom de mouvement. */
+const LIGHTEST = 'le moins lourd'; // i18n-ignore : texte du WOD enregistré, relu par parseStrengthLine
+
 /** Fin commune : charge libre, repos, tempo (ordre du contrat). */
 function serializeTails(e: StrengthEntry): string {
   let out = '';
@@ -106,6 +115,12 @@ function serializeTails(e: StrengthEntry): string {
   const tempo = (e.tempo ?? '').trim();
   if (tempo) out += `${SEP}tempo ${tempo}`;
   return out;
+}
+
+/** Référence nommée : un mouvement du complexe d'abord, sinon un mouvement à 1RM connu, sinon `null`. */
+function complexRef(moves: StrengthComplex['movements'], name: string): string | null {
+  const wanted = name.trim().toLowerCase();
+  return moves.find(m => m.name.toLowerCase() === wanted)?.name ?? oneRepMaxMovement(wanted);
 }
 
 function serializeComplex(e: StrengthEntry, c: StrengthComplex): string {
@@ -118,8 +133,8 @@ function serializeComplex(e: StrengthEntry, c: StrengthComplex): string {
   if (e.load != null && e.load > 0) {
     if (e.unit === 'kg') out += ` @ ${e.load} kg`;
     else {
-      const ref = moves.find(m => m.name.toLowerCase() === (c.refName ?? '').trim().toLowerCase()) ?? moves[moves.length - 1];
-      out += ` @ ${e.load} %1RM ${ref.name}`;
+      const ref = c.lightest ? LIGHTEST : complexRef(moves, c.refName ?? '') ?? moves[moves.length - 1].name;
+      out += ` @ ${e.load} %1RM ${ref}`;
     }
   }
   return out + serializeTails(e);
@@ -160,8 +175,8 @@ function parseTails(tails: string[]): { restSec: number | null; tempo: string | 
 /**
  * « Complexe — 1 Deadlift + 1 Power Clean — 5 × 1 @ 75 %1RM Power Clean ».
  * Deux mouvements au moins, chacun avec ses reps ; charge en kg, en %1RM d'un
- * des mouvements (sans mouvement nommé : le dernier, défaut du Manager), ou
- * aucune. Toute autre forme : `null` (la ligne n'est pas un complexe).
+ * des mouvements (sans mouvement nommé : le dernier, défaut du Manager), d'un
+ * autre mouvement à 1RM ou du « moins lourd », ou aucune. Toute autre forme : `null` (la ligne n'est pas un complexe).
  */
 function parseComplexLine(parts: string[]): StrengthEntry | null {
   if (parts.length < 3 || !/^complexe$/i.test(parts[0].trim())) return null;
@@ -180,11 +195,11 @@ function parseComplexLine(parts: string[]): StrengthEntry | null {
   const load = sc[3] != null ? parseFloat(sc[3].replace(',', '.')) : null;
   const unit: StrengthLoadUnit = load != null && sc[4] == null ? '%1RM' : 'kg';
   let refName: string | null = null;
-  if (unit === '%1RM') {
-    const wanted = (sc[5] ?? '').trim().toLowerCase();
-    const ref = wanted ? movements.find(m => m.name.toLowerCase() === wanted) : movements[movements.length - 1];
-    if (!ref) return null;                     // référence hors du complexe
-    refName = ref.name;
+  const wanted = (sc[5] ?? '').trim();
+  const lightest = wanted.toLowerCase() === LIGHTEST;
+  if (unit === '%1RM' && !lightest) {
+    refName = wanted ? complexRef(movements, wanted) : movements[movements.length - 1].name;
+    if (!refName) return null;                 // référence inconnue
   }
   const { restSec, tempo, loadNote } = parseTails(parts.slice(3));
   return {
@@ -196,7 +211,7 @@ function parseComplexLine(parts: string[]): StrengthEntry | null {
     restSec,
     tempo,
     ...(loadNote ? { loadNote } : {}),
-    complex: { movements, refName },
+    complex: { movements, refName, ...(lightest ? { lightest } : {}) },
   };
 }
 
@@ -271,12 +286,62 @@ export function splitStrengthLines(lines: string[]): { wod: string[]; strength: 
 
 const LOAD_STEP = 2.5;
 
+/** 1RM sur lequel se calcule une ligne en %1RM (nbstyle69/athlex-app#752). */
+export interface StrengthBase {
+  /** Mouvement de base, toujours nommé à l'écran ; `null` : complexe « le moins lourd » sans aucun 1RM connu. */
+  movement: string | null;
+  kg: number | null;
+  /** Mouvements dont le 1RM manque et peut se renseigner dans la page Records. */
+  missing: string[];
+}
+
 /**
- * Mouvement dont le 1RM sert au %1RM d'une ligne : le sien, ou pour un complexe
- * celui du mouvement de référence (un complexe n'a jamais de 1RM propre).
+ * Le mouvement nommé par le coach l'emporte ; `oneRepMaxFor` applique ensuite le
+ * record de l'athlète, puis le tableau. « Le moins lourd » : la plus petite base
+ * connue parmi les mouvements du complexe.
  */
-export function oneRepMaxName(e: StrengthEntry): string {
-  return e.complex?.refName ?? e.name;
+export function strengthBase(e: StrengthEntry, oneRepMaxFor: OneRepMaxFor): StrengthBase {
+  const lightest = e.complex?.lightest === true;
+  const names = lightest ? e.complex!.movements.map(m => m.name) : [e.complex?.refName ?? e.name];
+  const found = names.map(n => oneRepMaxFor(n));
+  let best: { movement: string; kg: number } | null = null;
+  const missing = new Set<string>();
+  for (const f of found) {
+    if (!f) continue;
+    if (f.kg == null) missing.add(f.movement);
+    else if (!best || f.kg < best.kg) best = { movement: f.movement, kg: f.kg };
+  }
+  return {
+    movement: best?.movement ?? (lightest ? null : found[0]?.movement ?? names[0]),
+    kg: best?.kg ?? null,
+    missing: [...missing],
+  };
+}
+
+/** Nombre affiché : virgule en français, point en anglais. */
+export function decimalText(n: number | string): string {
+  return i18n.language === 'en' ? String(n) : String(n).replace('.', ',');
+}
+
+/** « 70 % de ton 1RM Power Clean », « % de ton 1RM Front Squat » (un % par série), « … le moins lourd du complexe ». */
+export function pctOfBaseText(pct: number | null, movement: string | null): string {
+  if (pct == null) return i18n.t('strengthSession.pctOfBaseBare', { movement });
+  return movement == null
+    ? i18n.t('strengthSession.pctOfLightest', { pct: decimalText(pct) })
+    : i18n.t('strengthSession.complexPctOf', { pct: decimalText(pct), movement });
+}
+
+/** « Power Clean et Split Jerk ». */
+export function movementsList(names: string[]): string {
+  return names.length < 2 ? names.join('')
+    : i18n.t('strengthSession.listAnd', { list: names.slice(0, -1).join(', '), last: names[names.length - 1] });
+}
+
+/** 1RM à renseigner : pour voir la charge, ou pour la rendre plus juste ; `null` s'il n'en manque aucun. */
+export function missingOneRepMaxText(base: StrengthBase): string | null {
+  if (!base.missing.length) return null;
+  return i18n.t(base.kg == null ? 'strengthSession.fill1Rm' : 'strengthSession.calcWithout1Rm',
+    { count: base.missing.length, movements: movementsList(base.missing) });
 }
 
 /** « 1 Deadlift + 1 Hang Power Clean + 1 Power Clean » (noms non traduits). */
@@ -287,17 +352,18 @@ export function complexMovementsText(c: StrengthComplex): string {
 /**
  * Détail du WOD (Figma 740:502), deux lignes traduites :
  *   Complexe : 1 Deadlift + 1 Hang Power Clean + 1 Power Clean
- *   5 × 1 @ 75 % de ton 1RM Power Clean (≈ 72.5 kg) — repos 2:00
- * Sans 1RM de référence, le pourcentage reste nu (aucune charge inventée).
+ *   5 × 1 @ 75 % de ton 1RM Power Clean (≈ 72,5 kg) — repos 2:00
+ * Sans 1RM connu, le pourcentage reste nu (aucune charge inventée). S'il manque
+ * un 1RM, une troisième ligne le demande. `base` null : staff, sans athlète.
  */
-export function formatComplexLines(e: StrengthEntry, c: StrengthComplex, oneRepMaxKg: number | null | undefined): string {
+export function formatComplexLines(e: StrengthEntry, c: StrengthComplex, base: StrengthBase | null): string {
   let scheme = `${e.sets} × ${e.reps}`;
   if (e.load != null && e.load > 0) {
-    if (e.unit === 'kg') scheme += ` @ ${e.load} kg`;
+    if (e.unit === 'kg') scheme += ` @ ${decimalText(e.load)} kg`;
     else {
-      scheme += ` @ ${i18n.t('strengthSession.complexPctOf', { pct: e.load, movement: c.refName })}`;
-      const kg = resolveStrengthLoadKg(e, oneRepMaxKg);
-      if (kg != null) scheme += ` (≈ ${kg} kg)`;
+      scheme += ` @ ${pctOfBaseText(e.load, base ? base.movement : c.refName)}`;
+      const kg = resolveStrengthLoadKg(e, base?.kg);
+      if (kg != null) scheme += ` (≈\u00a0${decimalText(kg)}\u00a0kg)`;
     }
   }
   const note = (e.loadNote ?? '').trim();
@@ -305,7 +371,8 @@ export function formatComplexLines(e: StrengthEntry, c: StrengthComplex, oneRepM
   if (e.restSec != null && e.restSec > 0) scheme += `${SEP}${i18n.t('strengthSession.complexRest', { rest: formatRest(e.restSec) })}`;
   const tempo = (e.tempo ?? '').trim();
   if (tempo) scheme += `${SEP}${i18n.t('strengthSession.complexTempo', { tempo })}`;
-  return `${i18n.t('strengthSession.complexLine', { movements: complexMovementsText(c) })}\n${scheme}`;
+  const missing = base && e.load != null && e.unit === '%1RM' ? missingOneRepMaxText(base) : null;
+  return `${i18n.t('strengthSession.complexLine', { movements: complexMovementsText(c) })}\n${scheme}${missing ? `\n${missing}` : ''}`;
 }
 
 /**
@@ -323,32 +390,37 @@ export function resolveStrengthLoadKg(
   return Math.round((oneRepMaxKg * e.load) / 100 / LOAD_STEP) * LOAD_STEP;
 }
 
-/** « 65 / 77.5 / 90 » : kilos d'une ligne en %1RM (un, ou un par série) ; `null` sans 1RM connu. */
+/** « 65 / 77,5 / 90 » : kilos d'une ligne en %1RM (un, ou un par série) ; `null` sans 1RM connu. */
 function strengthKgText(e: StrengthEntry, oneRepMaxKg: number | null | undefined): string | null {
   const kgs = (e.loads ?? [e.load]).map(load => resolveStrengthLoadKg({ load, unit: e.unit }, oneRepMaxKg));
-  return kgs.some(kg => kg == null) ? null : kgs.join(' / ');
+  return kgs.some(kg => kg == null) ? null : kgs.map(kg => decimalText(kg!)).join(' / ');
 }
 
 /**
  * Description d'un WOD où chaque bloc en `%1RM` porte la charge de l'athlète
- * (« … @ 80 %1RM (≈ 152.5 kg) » ; un % par série : « (≈ 65 / 77.5 / 90 kg) »). Les autres lignes sont rendues intactes, et un
- * pourcentage sans 1RM connu reste un pourcentage nu.
+ * et le mouvement dont elle vient (« … @ 40 %1RM (≈ 40 kg, sur ton 1RM Squat
+ * Snatch) » ; un % par série : « ≈ 65 / 77,5 / 90 kg »). Les autres lignes sont
+ * rendues intactes ; sans 1RM connu, le pourcentage reste nu et une ligne
+ * demande le 1RM à renseigner.
  *
  * `oneRepMaxFor` est injecté : ce module ne lit jamais `personal_records`
  * lui-même (l'athlète passe par `get_my_profile()`, le staff par sa RPC).
  */
 export function annotateStrengthLoads(
   description: string,
-  oneRepMaxFor: (movementName: string) => number | null,
+  oneRepMaxFor: OneRepMaxFor,
 ): string {
   return description
     .split('\n')
     .map(line => {
       const e = parseStrengthLine(line);
-      if (e?.complex) return formatComplexLines(e, e.complex, oneRepMaxFor(oneRepMaxName(e)));
+      if (e?.complex) return formatComplexLines(e, e.complex, strengthBase(e, oneRepMaxFor));
       if (!e || e.unit !== '%1RM') return line;
-      const kg = strengthKgText(e, oneRepMaxFor(e.name));
-      return kg == null ? line : `${line.trimEnd()} (≈ ${kg} kg)`;
+      const base = strengthBase(e, oneRepMaxFor);
+      const kg = strengthKgText(e, base.kg);
+      if (kg != null) return `${line.trimEnd()} (${i18n.t('strengthSession.kgOnBase', { kg, movement: base.movement })})`;
+      const missing = missingOneRepMaxText(base);
+      return missing ? `${line.trimEnd()}\n${missing}` : line;
     })
     .join('\n');
 }
@@ -358,27 +430,19 @@ function sideLabel(side: StrengthSide): string {
   return i18n.t(`strengthSession.side.${side === 'côté' ? 'cote' : side}`);
 }
 
-/** « 5 × 3 @ 80 %1RM (≈ 152.5 kg) » — le kg n'apparaît que s'il est connu. */
-export function formatStrengthPrescription(
-  e: StrengthEntry,
-  oneRepMaxKg?: number | null,
-): string {
+/** « 5 × 3 @ 80 %1RM » : prescription courte du staff, sans les kilos d'un athlète. */
+export function formatStrengthPrescription(e: StrengthEntry): string {
   // Affichage traduit (« 3 × 15 % du max », « 3 × 15% of max ») ; le texte du WOD,
   // lui, reste écrit en français par serializeStrength (c'est ce que lit le parseur).
   if (e.pctOfMax != null) return i18n.t('strengthSession.pctOfMaxScheme', { sets: e.sets, pct: e.pctOfMax });
-  if (e.complex) return formatComplexLines(e, e.complex, oneRepMaxKg).replace('\n', ' · ');
+  if (e.complex) return formatComplexLines(e, e.complex, null).replace('\n', ' · ');
   let out = `${e.sets} × ${e.reps}`;
   if (e.repsUnit && e.repsUnit !== 'reps') out += ` ${e.repsUnit}`;
   if (e.perSide) out += ` / ${sideLabel(e.perSide)}`;
   const note = (e.loadNote ?? '').trim();
   const noteText = note ? ` · ${i18n.t('strengthSession.loadNote', { note })}` : '';
   if (!e.loads && (e.load == null || e.load <= 0)) return `${out}${noteText}`;
-  out += ` @ ${e.loads ? e.loads.join(' / ') : e.load} ${e.unit}`;
-  if (e.unit === '%1RM') {
-    const kg = strengthKgText(e, oneRepMaxKg);
-    if (kg != null) out += ` (≈ ${kg} kg)`;
-  }
-  return `${out}${noteText}`;
+  return `${out} @ ${(e.loads ?? [e.load!]).map(decimalText).join(' / ')} ${e.unit}${noteText}`;
 }
 
 /**

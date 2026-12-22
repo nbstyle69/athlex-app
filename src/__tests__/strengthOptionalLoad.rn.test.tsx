@@ -39,7 +39,7 @@ const couleur = (root: ReactTestInstance, testID: string) =>
 // Deadlift 86 %1RM (1RM 223 → 192,5 kg), Back Squat 75 %1RM sans 1RM connu.
 const grille = () => buildStrengthGrid(
   ['Deadlift — 2 × 2 @ 86 %1RM', 'Back Squat — 2 × 5 @ 75 %1RM'].map(l => parseStrengthLine(l)!),
-  n => (n === 'Deadlift' ? 223 : null),
+  n => (n === 'Deadlift' ? { movement: n, kg: 223 } : null),
 );
 const edit = (d: StrengthSetDraft[], i: number, patch: Partial<StrengthSetDraft>) =>
   d.map((x, j) => (j === i ? { ...x, ...patch } : x));
@@ -65,10 +65,11 @@ describe.each([['sombre', darkTheme], ['clair', lightTheme]] as const)('grille c
     expect(texte(root, 'strength-note-2')).toBe('ajoutée');
   });
 
-  it('%1RM : charge préremplie et prévu « 2 × 192,5 kg (86 %) » ; sans 1RM, champ vide marqué « % 1RM »', async () => {
+  it('%1RM : charge préremplie et prévu « 2 × 192,5 kg », le % sous le titre ; sans 1RM, champ vide marqué « % 1RM »', async () => {
     const root = await mount(<StrengthSetGrid drafts={grille()} onChange={jest.fn()} />, theme);
-    expect(root.findByProps({ testID: 'strength-kg-0' }).props.value).toBe('192.5');
-    expect(texte(root, 'strength-note-0')).toBe('prévu 2 × 192.5 kg (86 %)');
+    expect(root.findByProps({ testID: 'strength-kg-0' }).props.value).toBe('192,5');
+    expect(texte(root, 'strength-note-0')).toBe('prévu 2 × 192,5\u00a0kg');
+    expect(texte(root, 'strength-base-0')).toBe('86\u00a0% de ton 1RM Deadlift (≈\u00a0192,5\u00a0kg)');
     expect(root.findByProps({ testID: 'strength-kg-2' }).props.value).toBe('');
     expect(root.findByProps({ testID: 'strength-kg-2' }).props.placeholder).toBe('% 1RM');
     expect(texte(root, 'strength-note-2')).toBe('prévu 5 × 75 % 1RM');
@@ -93,7 +94,7 @@ describe('anglais', () => {
     const d = edit(addStrengthSet(grille(), 0), 2, { reps: '2' });
     const root = await mount(<StrengthSetGrid drafts={d} onChange={jest.fn()} onAddSet={jest.fn()} />);
     expect(texte(root, 'strength-note-2')).toBe('added · no load');
-    expect(texte(root, 'strength-note-0')).toBe('planned 2 × 192.5 kg (86%)');
+    expect(texte(root, 'strength-note-0')).toBe('planned 2 × 192.5\u00a0kg');
     expect(root.findByProps({ testID: 'strength-kg-3' }).props.placeholder).toBe('% 1RM');
     expect(texte(root, 'strength-no-load-hint')).toBe('A set without load counts toward your reps, not your 1RM.');
   });
@@ -105,7 +106,7 @@ describe('Mes charges (séance validée)', () => {
     const root = await mount(<StrengthMyLoadsCard drafts={d} maxLoadKg={192.5} />);
     const lignes = root.findAllByType(Text).map(t => [].concat(t.props.children).join(''));
     expect(lignes).toContain('Série 1 · 2 reps · sans charge');
-    expect(lignes).toContain('Série 2 · 2 × 192.5 kg');
+    expect(lignes).toContain('Série 2 · 2 × 192,5 kg');
     expect(texte(root, 'strength-my-loads-tonnage')).toBe('385 kg');
   });
 

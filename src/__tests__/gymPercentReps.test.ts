@@ -9,7 +9,7 @@ import {
 } from '../utils/strengthBlock';
 import { applyGymRecordsToGrid, buildStrengthGrid } from '../services/strengthSets';
 import { gymRecordForMovement } from '../hooks/useMyOneRepMax';
-import { oneRepMaxForMovement, parsePersonalRecords } from '../utils/wod/movementLoadability';
+import { oneRepMaxFromRecords } from '../utils/oneRepMaxBase';
 
 const records: Partial<Record<GymPrMovement, number>> = {
   'Ring Muscle-up': 20,
@@ -119,9 +119,9 @@ describe('formes reconnues par la grille (WOD strength)', () => {
   });
 
   it('n’annonce pas de charge pour un % de gymnastique', () => {
-    const oneRepMaxFor = (n: string) => oneRepMaxForMovement(n, parsePersonalRecords({ 'weightlifting_Back Squat': '100', 'gymnastics_Pull-ups': '30' }));
+    const oneRepMaxFor = (n: string) => oneRepMaxFromRecords(n, { 'weightlifting_Back Squat': '100', 'gymnastics_Pull-ups': '30' });
     expect(annotateStrengthLoads('Pull-ups — 4 × 5 @ 60 %', oneRepMaxFor)).toBe('Pull-ups — 4 × 5 @ 60 %');
-    expect(annotateStrengthLoads('Back Squat — 5 × 3 @ 80 %', oneRepMaxFor)).toBe('Back Squat — 5 × 3 @ 80 % (≈ 80 kg)');
+    expect(annotateStrengthLoads('Back Squat — 5 × 3 @ 80 %', oneRepMaxFor)).toBe('Back Squat — 5 × 3 @ 80 % (≈ 80\u00a0kg, sur ton 1RM Back Squat)');
   });
 });
 

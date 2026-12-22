@@ -99,11 +99,10 @@ describe('résolution de la charge', () => {
     expect(oneRepMaxForMovement('Rope Climbs', prs)).toBeNull();  // pas de 1RM
   });
 
-  it('affiche le pourcentage seul quand le 1RM manque, le kg quand il est connu', () => {
-    expect(formatStrengthPrescription(base, 190)).toBe('5 × 3 @ 80 %1RM (≈ 152.5 kg)');
-    expect(formatStrengthPrescription(base, null)).toBe('5 × 3 @ 80 %1RM');
-    expect(formatStrengthPrescription({ ...base, unit: 'kg', load: 70 }, 190)).toBe('5 × 3 @ 70 kg');
-    expect(formatStrengthPrescription({ ...base, load: null }, 190)).toBe('5 × 3');
+  it('prescription courte du staff : le pourcentage, jamais les kilos d’un athlète', () => {
+    expect(formatStrengthPrescription(base)).toBe('5 × 3 @ 80 %1RM');
+    expect(formatStrengthPrescription({ ...base, unit: 'kg', load: 70 })).toBe('5 × 3 @ 70 kg');
+    expect(formatStrengthPrescription({ ...base, load: null })).toBe('5 × 3');
   });
 });
 

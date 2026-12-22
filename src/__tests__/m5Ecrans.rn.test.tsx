@@ -97,7 +97,7 @@ jest.mock('../services/strengthPR', () => ({ recordStrengthPRs: jest.fn(async ()
 jest.mock('../utils/eloLevels', () => ({ syncLevelAndBadges: jest.fn(async () => []) }));
 // Un 1RM connu partout : les annotations ≈ kg s'affichent, les charges de la grille se calculent.
 jest.mock('../hooks/useMyOneRepMax', () => {
-  const rm = () => 100;
+  const rm = (movement: string) => ({ movement, kg: 100 });
   const none = () => null;
   return { useMyOneRepMax: () => rm, useMyRecords: () => ({ oneRepMaxFor: rm, gymRecordFor: none, reload: () => {} }) };
 });
@@ -318,14 +318,15 @@ describe('détail de WOD', () => {
     const prescriptions: unknown[] = [];
     let root = await mount(detail(FORCE)(), 'fr');
     const fr = texts(root).find((x) => x.startsWith(FORCE.description.split('\n')[0]))!;
-    expect(fr).toMatch(/\(≈ [\d.]+ kg\)/);
+    expect(fr).toMatch(/\(≈ [\d,]+\u00a0kg, sur ton 1RM .+\)/);
     prescriptions.push(strengthSets.loadStrengthGrid.mock.calls.at(-1)?.[1]);
     strengthSets.loadStrengthGrid.mockClear();
     root = await remount(detail(FORCE), 'en');
     const enLignes = EN(FORCE).description.split('\n');
     const en = texts(root).find((x) => x.startsWith(enLignes[0]))!;
     expect(en.split('\n')).toHaveLength(enLignes.length);
-    expect(en.match(/\(≈ [\d.]+ kg\)/g)).toEqual(fr.match(/\(≈ [\d.]+ kg\)/g));
+    expect(en.match(/≈ [\d.]+\u00a0kg/g)).toEqual(fr.replace(/(\d),(\d)/g, '$1.$2').match(/≈ [\d.]+\u00a0kg/g));
+    expect(en).toMatch(/based on your .+ 1RM\)/);
     expect(en).not.toContain('repos');
     prescriptions.push(strengthSets.loadStrengthGrid.mock.calls.at(-1)?.[1]);
     expect(prescriptions[0]).toBeDefined();
@@ -420,14 +421,14 @@ describe('détail de programme', () => {
     let root = await mount(ecran(), 'fr');
     expect(texts(root)).toEqual(expect.arrayContaining([FORCE.title, FORCE.description, MANAGER.title, MANAGER.description]));
     await press(root, 'program-wod-pF');
-    expect(texts(root).some((x) => x.startsWith(FORCE.description.split('\n')[0]) && /\(≈ [\d.]+ kg\)/.test(x))).toBe(true);
+    expect(texts(root).some((x) => x.startsWith(FORCE.description.split('\n')[0]) && /\(≈ [\d,]+\u00a0kg, sur ton 1RM .+\)/.test(x))).toBe(true);
 
     root = await remount(ecran, 'en');
     expect(texts(root)).toEqual(expect.arrayContaining([EN(FORCE).title, EN(FORCE).description, MANAGER.title, MANAGER.description]));
     expect(texts(root)).not.toContain(FORCE.title);
     await press(root, 'program-wod-pF');
     const desc = texts(root).find((x) => x.startsWith(EN(FORCE).description.split('\n')[0]) && x.includes('≈'))!;
-    expect(desc).toMatch(/\(≈ [\d.]+ kg\)/);
+    expect(desc).toMatch(/\(≈ [\d.]+\u00a0kg, based on your .+ 1RM\)/);
     expect(desc).not.toContain('repos');
     if (EN(FORCE).notes) expect(texts(root)).toContain(EN(FORCE).notes);
     await press(root, 'program-wod-pG');

@@ -20,8 +20,8 @@ export async function fetchMyProfile(): Promise<MyProfileRow | null> {
   return rows[0] ?? null;
 }
 
-/** 1RM du compte connecté (`{}` si la page Records est vide ou illisible). */
-export async function fetchMyPersonalRecords(): Promise<Record<string, unknown>> {
+/** 1RM du compte connecté : `{}` si la page Records est vide, `unread` (`{}` par défaut) si la lecture échoue. */
+export async function fetchMyPersonalRecords<T = Record<string, unknown>>(unread: T = {} as T): Promise<Record<string, unknown> | T> {
   const profile = await fetchMyProfile();
-  return (profile?.personal_records ?? {}) as Record<string, unknown>;
+  return profile ? (profile.personal_records ?? {}) as Record<string, unknown> : unread;
 }

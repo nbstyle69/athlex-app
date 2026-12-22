@@ -19,7 +19,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import { captureError } from '../lib/sentry';
-import { StrengthEntry, complexMovementsText, oneRepMaxName, resolveStrengthLoadKg } from '../utils/strengthBlock';
+import { StrengthBase, StrengthEntry, complexMovementsText, resolveStrengthLoadKg, strengthBase } from '../utils/strengthBlock';
+import { OneRepMaxFor } from '../utils/oneRepMaxBase';
 import { weightliftingPrLabel } from '../screens/profile/prStorage';
 import { gymPrLabel, gymRepsForPct } from '../screens/home/gymZones';
 import { bestOneRepMaxBySet, PerformedSet } from './strengthPR';
@@ -53,6 +54,8 @@ export interface StrengthSetDraft {
    * champ kg reste vide et l'indique (`prescribedLoadKg` vaut alors null).
    */
   prescribedPct1Rm?: number | null;
+  /** Mouvement et 1RM dont vient la charge d'une ligne en %1RM (nbstyle69/athlex-app#752) : affiché sous le titre du bloc. */
+  base?: StrengthBase;
   /**
    * La ligne prescrit une charge (kg, %1RM résolu ou non, ou charge notée) : elle
    * a un champ kg. La charge reste facultative (20270164) : une série avec ses
@@ -70,7 +73,7 @@ export interface StrengthSetDraft {
   /**
    * Complexe (nbstyle69/AthleX-Manager#454) : `name` porte ses mouvements
    * (« 1 Deadlift + 1 Power Clean »), qui ne désignent aucun 1RM ni record de
-   * gymnastique ; `ref` est le mouvement de référence d'un %1RM (`null` sinon).
+   * gymnastique ; `ref` est le mouvement de référence nommé d'un %1RM (`null` sinon).
    */
   complex?: { ref: string | null };
 }
@@ -171,16 +174,17 @@ export function setRanks(drafts: { entryIndex: number }[]): number[] {
  */
 export function buildStrengthGrid(
   entries: StrengthEntry[],
-  oneRepMaxFor: (name: string) => number | null,
+  oneRepMaxFor: OneRepMaxFor,
   gymRecordFor: (name: string) => number | null = () => null,
 ): StrengthSetDraft[] {
   const out: StrengthSetDraft[] = [];
   const perMovement = new Map<string, number>();
   entries.forEach((e, entryIndex) => {
-    // Complexe : charge sur le 1RM du mouvement de référence, séries au nom de
-    // ses mouvements (jamais un libellé de 1RM ni de record de gymnastique).
+    // Complexe : séries au nom de ses mouvements (jamais un libellé de 1RM ni de
+    // record de gymnastique). Une ligne simple garde son propre nom, même calculée
+    // sur un autre 1RM : ses séries n'écrivent jamais le record de sa base.
     const name = e.complex ? complexMovementsText(e.complex) : e.name;
-    const oneRepMax = oneRepMaxFor(oneRepMaxName(e));
+    const base = e.unit === '%1RM' ? strengthBase(e, oneRepMaxFor) : null;
     // % du record : reps calculées, ou vides sans record (jamais inventées).
     const reps = e.pctOfMax != null ? gymRepsForPct(gymRecordFor(e.name), e.pctOfMax) ?? 0 : e.reps;
     // Reps seules : une ligne « % du max », ou un des 11 mouvements de gymnastique
@@ -202,7 +206,7 @@ export function buildStrengthGrid(
       perMovement.set(name, setIndex);
       // Un % par série (#746) : la série s du BLOC prend le s-ième %.
       const load = e.loads ? e.loads[s - 1] : e.load;
-      const kg = resolveStrengthLoadKg({ load, unit: e.unit }, oneRepMax);
+      const kg = resolveStrengthLoadKg({ load, unit: e.unit }, base?.kg);
       out.push({
         entryIndex,
         setIndex,
@@ -213,7 +217,7 @@ export function buildStrengthGrid(
         prescribedLoadKg: kg,
         loadRequired,
         ...(e.pctOfMax != null ? { prescribedPctOfMax: e.pctOfMax } : {}),
-        ...(e.unit === '%1RM' && load != null && load > 0 ? { prescribedPct1Rm: load } : {}),
+        ...(e.unit === '%1RM' && load != null && load > 0 ? { prescribedPct1Rm: load, base: base! } : {}),
         ...(e.complex ? { complex: { ref: e.complex.refName } } : {}),
       });
     }
@@ -222,7 +226,8 @@ export function buildStrengthGrid(
 }
 
 /**
- * Record de gymnastique arrivé (ou changé) après l'ouverture de la grille : les
+ * Record arrivé (ou changé) après l'ouverture de la grille. %1RM : la base et la
+ * charge prévue suivent, la saisie n'est jamais touchée. Gymnastique : les
  * reps prévues des lignes « % du max » suivent la prescription recalculée, et
  * seuls les champs de reps encore vides sont pré-remplis. Une valeur saisie
  * n'est jamais touchée ; une ligne dont les reps prévues n'ont pas bougé non
@@ -232,9 +237,12 @@ export function applyGymRecordsToGrid(drafts: StrengthSetDraft[], prescription: 
   const byKey = new Map(withUniqueSetKeys(prescription).map(p => [`${p.name}#${p.setIndex}`, p]));
   let changed = false;
   const out = drafts.map(d => {
-    if (d.prescribedPctOfMax == null) return d;
     const p = byKey.get(`${d.name}#${d.setIndex}`);
-    if (!p || p.prescribedReps < 1 || p.prescribedReps === d.prescribedReps) return d;
+    if (p?.base && !d.isAdded && JSON.stringify(p.base) !== JSON.stringify(d.base)) {
+      changed = true;
+      return { ...d, base: p.base, prescribedLoadKg: p.prescribedLoadKg, prescribedPct1Rm: p.prescribedPct1Rm };
+    }
+    if (d.prescribedPctOfMax == null || !p || p.prescribedReps < 1 || p.prescribedReps === d.prescribedReps) return d;
     changed = true;
     return { ...d, prescribedReps: p.prescribedReps, reps: d.reps.trim() === '' ? String(p.prescribedReps) : d.reps };
   });

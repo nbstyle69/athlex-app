@@ -11,6 +11,7 @@ import { addStrengthSet, buildStrengthGrid, gridFromServer, type ServerSet } fro
 import { parseMovementLine } from '../utils/movementParser';
 import { movementCredit } from '../utils/wodCredit';
 import { readFreeText } from '../utils/freeTextWod';
+import type { OneRepMaxFor } from '../utils/oneRepMaxBase';
 
 jest.mock('../lib/supabase', () => ({ supabase: {} }));
 
@@ -18,9 +19,9 @@ const LIGNE = 'Front Squat — 5 × 2 @ 55 / 65 / 75 / 80 / 85 %1RM — repos 2:
 const PCTS = [55, 65, 75, 80, 85];
 const KILOS = ['65', '77.5', '90', '95', '102.5'];
 // 1RM fictif : 120 kg (65 % → 78 → 77,5 ; 85 % → 102 → 102,5, au pas de 2,5).
-const rm = (n: string) => (n === 'Front Squat' ? 120 : null);
+const rm = (n: string) => (n === 'Front Squat' ? { movement: n, kg: 120 } : null);
 const sansRm = () => null;
-const grille = (lignes: string[], f = rm) => buildStrengthGrid(lignes.map(l => parseStrengthLine(l)!), f);
+const grille = (lignes: string[], f: OneRepMaxFor = rm) => buildStrengthGrid(lignes.map(l => parseStrengthLine(l)!), f);
 
 beforeEach(async () => { await i18n.changeLanguage('fr'); });
 
@@ -69,15 +70,14 @@ describe('écriture', () => {
 
 describe('kilos de l’athlète', () => {
   it('avec 1RM : un kilo par %, dans l’ordre, au pas de 2,5', () => {
-    expect(annotateStrengthLoads(LIGNE, rm)).toBe(`${LIGNE} (≈ ${KILOS.join(' / ')} kg)`);
+    expect(annotateStrengthLoads(LIGNE, rm)).toBe(`${LIGNE} (≈ ${KILOS.join(' / ').replace(/\./g, ',')}\u00a0kg, sur ton 1RM Front Squat)`);
   });
   it('sans 1RM : la ligne telle quelle', () => {
     expect(annotateStrengthLoads(LIGNE, sansRm)).toBe(LIGNE);
   });
-  it('prescription courte (gérant), avec et sans 1RM, charge notée gardée', () => {
+  it('prescription courte (gérant), charge notée gardée', () => {
     const e = parseStrengthLine(`${LIGNE} — charge RPE 8`)!;
     expect(formatStrengthPrescription(e)).toBe('5 × 2 @ 55 / 65 / 75 / 80 / 85 %1RM · charge RPE 8');
-    expect(formatStrengthPrescription(e, 120)).toBe('5 × 2 @ 55 / 65 / 75 / 80 / 85 %1RM (≈ 65 / 77.5 / 90 / 95 / 102.5 kg) · charge RPE 8');
   });
 });
 
