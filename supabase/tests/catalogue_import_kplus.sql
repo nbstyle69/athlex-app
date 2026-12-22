@@ -17,6 +17,9 @@
 
 BEGIN;
 
+-- 16 de ces lignes sont réglées ensuite par 20270183 (nbstyle69/athlex-app#734) : on revient ici à l'état de ce lot.
+\i supabase/retours/20270183000000_apres_ma_classe_poids.sql
+
 CREATE TEMP TABLE k_ref ON COMMIT DROP AS
 SELECT
   (SELECT count(*) FROM public.movement_catalog) AS total,

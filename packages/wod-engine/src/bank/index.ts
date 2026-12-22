@@ -133,6 +133,24 @@ export const MOVEMENT_CAPS: MovementCap[] = [
   { label: 'box jump over', ids: ['box_jump_over'], unit: 'reps', rx: 60 },
   { label: 'DB snatch', ids: ['db_snatch'], unit: 'reps', rx: 60 },
   { label: 'burpees', ids: ['burpee', 'bar_facing_burpee', 'burpee_over_the_bar', 'burpee_box_jump'], unit: 'reps', rx: 60 },
+  // « Après ma classe » (nbstyle69/athlex-app#734) : recopiés de catalog/apres-ma-classe-v1.csv
+  { label: 'Dead Bug', ids: ['dead_bug'], unit: 'reps', rx: 100 },
+  { label: 'Side Star Plank', ids: ['side_star_plank'], unit: 's', rx: 90 },
+  { label: 'Single Arm Plank', ids: ['single_arm_plank'], unit: 's', rx: 90 },
+  { label: 'Ring Plank', ids: ['ring_plank'], unit: 's', rx: 120 },
+  { label: 'Ring Body Saw', ids: ['ring_body_saw'], unit: 'reps', rx: 50 },
+  { label: 'KB Plank Pull Through', ids: ['kb_plank_pull_through'], unit: 'reps', rx: 60 },
+  { label: 'L-Sit', ids: ['l_sit_hold'], unit: 's', rx: 60 },
+  { label: 'KB Cyclist Squat', ids: ['kb_cyclist_squat'], unit: 'reps', rx: 60 },
+  { label: 'Single Leg Wall Sit', ids: ['single_leg_wall_sit'], unit: 's', rx: 90 },
+  { label: 'GHD Hip Extensions', ids: ['ghd_hip_extension'], unit: 'reps', rx: 60 },
+  { label: 'Ring Push-ups', ids: ['ring_push_up'], unit: 'reps', rx: 60 },
+  { label: 'Lu Raises', ids: ['lu_raise'], unit: 'reps', rx: 50 },
+  { label: 'Ring Biceps Curls', ids: ['ring_biceps_curl'], unit: 'reps', rx: 50 },
+  { label: 'Ring Triceps Extensions', ids: ['ring_triceps_extension'], unit: 'reps', rx: 50 },
+  { label: 'Down-ups', ids: ['down_up'], unit: 'reps', rx: 80 },
+  { label: 'Broad Jumps', ids: ['broad_jump'], unit: 'reps', rx: 50 },
+  { label: 'Burpees Pogo', ids: ['burpee_pogo'], unit: 'reps', rx: 40 },
 ];
 
 export const VOLUME_CAP_FACTOR: Record<Category, number> = {

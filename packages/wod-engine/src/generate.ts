@@ -160,14 +160,14 @@ export function afterClassFilter(catalog: Catalog, dayMovements: string[]): Afte
   return { patterns, families, equipment };
 }
 
-function substitutionOnlyIds(catalog: Catalog, discipline: GenerateParams['discipline']): Set<string> {
+function substitutionOnlyIds(catalog: Catalog, { discipline, entry }: Pick<GenerateParams, 'discipline' | 'entry'>): Set<string> {
   const targets = new Set<string>();
   for (const m of catalog.movements) {
     if (m.substitutions) for (const id of Object.values(m.substitutions)) if (id && id !== m.id) targets.add(id);
     if (m.variant_up) targets.add(m.variant_up);
   }
   const out = new Set<string>();
-  for (const m of catalog.movements) if (targets.has(m.id) && weightFor(m, discipline) <= 3) out.add(m.id);
+  for (const m of catalog.movements) if (targets.has(m.id) && weightFor(m, discipline, entry) <= 3) out.add(m.id);
   return out;
 }
 
@@ -360,7 +360,7 @@ function matchesPick(ctx: Ctx, slot: Slot, m: CatalogMovement, picked: Picked[],
   const format = sk.format;
   if (!m.active) return 'inactive';
   if (RACK_ONLY_IDS.has(m.id) && !rackAllowed(sk)) return 'rack_format';
-  if (weightFor(m, ctx.params.discipline) <= 0) return 'zero_weight';
+  if (weightFor(m, ctx.params.discipline, ctx.params.entry) <= 0) return 'zero_weight';
   if (ctx.subOnly.has(m.id)) return 'substitution_only';
   if (p.ids && !p.ids.includes(m.id)) return 'ids';
   if (p.family && !p.family.includes(m.family)) return 'family';
@@ -373,6 +373,8 @@ function matchesPick(ctx: Ctx, slot: Slot, m: CatalogMovement, picked: Picked[],
   if (ctx.params.intention === 'cardio' && isSlowSkill(m)) return 'cardio_slow_skill';
   const unit = pickUnit(slot, m);
   if (unit === null) return 'unit';
+  // « Après ma classe » : 21-15-9 et échelles comptent des reps, jamais les secondes d'un mouvement propre à cette entrée
+  if (m.weight_after_class && unit === 's' && slot.qty === 'scheme') return 'seconds_in_scheme';
   if (!m.rep_ranges) return 'no_ranges';
   if (ctx.params.intention === 'run' && m.family === 'run' && slot.qty === 'range' && (m.rep_ranges[unit]?.[RANGE_FORMAT[format]]?.[1] ?? 0) < RUN_MIN_M) return 'run_too_short';
   if (ctx.afterClass) {
@@ -483,7 +485,7 @@ function drawMovement(
     seen.add(use.id);
     pool.push({ drawn: m, use });
   }
-  const hit = ctx.rng.pickWeighted(pool, (x) => weightFor(x.drawn, ctx.params.discipline));
+  const hit = ctx.rng.pickWeighted(pool, (x) => weightFor(x.drawn, ctx.params.discipline, ctx.params.entry));
   if (!hit) throw new Reject(`slot_${index}_empty:${Object.keys(reasons).sort().join(',')}`);
   return hit.use;
 }
@@ -856,7 +858,7 @@ function lastCarrierSlot(ctx: Ctx, sk: Skeleton, slots: Slot[], band: Band): num
     const p = slots[i].pick;
     const slotBand = p.band ? constrainBand(p.band, ctx.params, sk) : band;
     const ok = ctx.catalog.movements.some((m) =>
-      m.active && weightFor(m, ctx.params.discipline) > 0
+      m.active && weightFor(m, ctx.params.discipline, ctx.params.entry) > 0
       && (!p.ids || p.ids.includes(m.id))
       && (!p.family || p.family.includes(m.family))
       && (!p.modality || p.modality.includes(m.modality))
@@ -1160,11 +1162,11 @@ export function generateBlocC(params: GenerateRequest, catalog: Catalog, bank: S
     afterClass: params.entry === 'after_class' && params.after_class
       ? afterClassFilter(catalog, params.after_class.day_movements)
       : null,
-    subOnly: substitutionOnlyIds(catalog, params.discipline),
+    subOnly: substitutionOnlyIds(catalog, params),
   };
   if (ctx.afterClass && SLOT_INTENTIONS.has(params.intention)) {
     const probe: SkeletonRef = { id: 'probe', format: 'emom' };
-    const reachable = catalog.movements.some((m) => m.active && weightFor(m, params.discipline) > 0 && !ctx.subOnly.has(m.id)
+    const reachable = catalog.movements.some((m) => m.active && weightFor(m, params.discipline, params.entry) > 0 && !ctx.subOnly.has(m.id)
       && carriesIntention(normalized, m, 'light', probe)
       && !equipmentExcluded(ctx, m)
       && !m.pattern.some((x) => ctx.afterClass!.patterns.has(x))

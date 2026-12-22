@@ -62,6 +62,8 @@ export interface CatalogMovement {
   load_unit: LoadUnit | null;
   weight_functional: number;
   weight_hybrid: number;
+  /** poids propre à « Après ma classe » (Functional) ; présent seulement sur les mouvements réservés à cette entrée */
+  weight_after_class?: number;
   equipment: string[];
   /** secondes par unité, par catégorie Functional puis par unité : `{ rx: { cal: 3.6, m: 0.2 } }` */
   cadence: Partial<Record<FunctionalCategory, Partial<Record<Unit, number>>>> | null;

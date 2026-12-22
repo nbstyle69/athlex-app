@@ -1,6 +1,6 @@
 import {
   Band, Catalog, CatalogMovement, Category, Discipline, FunctionalCategory, HybridCategory,
-  FUNCTIONAL_CATEGORIES, HYBRID_CATEGORIES, MuscuFields, Pattern, Unit,
+  FUNCTIONAL_CATEGORIES, GenerateParams, HYBRID_CATEGORIES, MuscuFields, Pattern, Unit,
 } from './types';
 
 /** Ligne `movement_catalog` telle que servie par Supabase (jsonb déjà décodé ou en texte). */
@@ -17,6 +17,8 @@ export interface CatalogRow {
   load_unit: string | null;
   weight_functional: number;
   weight_hybrid: number;
+  /** colonne « Après ma classe » (migration 20270183) ; absente sur une base antérieure */
+  weight_after_class?: number | null;
   equipment: string[];
   cadence: unknown;
   loads: unknown;
@@ -95,6 +97,7 @@ export function movementFromRow(r: CatalogRow): CatalogMovement {
     load_unit: (r.load_unit ?? null) as CatalogMovement['load_unit'],
     weight_functional: r.weight_functional,
     weight_hybrid: r.weight_hybrid,
+    ...(r.weight_after_class ? { weight_after_class: r.weight_after_class } : {}),
     equipment: r.equipment ?? [],
     cadence: json(r.cadence),
     loads: json(r.loads),
@@ -186,6 +189,8 @@ export function substitutionFor(m: CatalogMovement, category: Category): string 
   return m.substitutions?.[functionalRef(category)] ?? null;
 }
 
-export function weightFor(m: CatalogMovement, discipline: Discipline): number {
+/** Poids de tirage. `weight_after_class` ne sert qu'à « Après ma classe » en Functional ; absent ou 0 : poids habituel. */
+export function weightFor(m: CatalogMovement, discipline: Discipline, entry?: GenerateParams['entry']): number {
+  if (entry === 'after_class' && discipline === 'functional' && m.weight_after_class) return m.weight_after_class;
   return discipline === 'functional' ? m.weight_functional : m.weight_hybrid;
 }
