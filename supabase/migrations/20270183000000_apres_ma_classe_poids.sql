@@ -1,7 +1,7 @@
 -- ═════════════════════════════════════════════════════════════════════════════
 -- « Après ma classe » : poids dédié et réglages de 17 mouvements (nbstyle69/athlex-app#734)
 --
--- Appliquée en prod : NON.
+-- Appliquée en prod : OUI, le 23/12/2026 à 00:15:36 heure de Paris lue par la base (22/12 23:15:36 UTC), sur feu vert de Nab, en une transaction ; dump d'avant db-dumps/2026-12-22/athlex-prod-public-internal-20261222T231352Z.dump (sha256 bc0806bf0bef48f2cbf0887dd69a044b8d7cb9875d8f9aaf19ded6081ac33282, aller-retour vérifié, 147 TABLE DATA / 540 ACL / 349 POLICY).
 -- Pas de BEGIN/COMMIT dans ce fichier (le test le rejoue par \i dans sa
 -- transaction annulée) : il se joue en UNE transaction :
 --   PGCLIENTENCODING=UTF8 psql "$PROD_DB_URL" -X -1 -v ON_ERROR_STOP=1 -f <ce fichier>
