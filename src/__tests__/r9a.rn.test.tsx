@@ -530,6 +530,21 @@ describe('R9a : navigation et callbacks de Ma Box inchangés', () => {
       for (const id of ['whiteboard-quick-actions', 'whiteboard-enter-score', 'whiteboard-ranking']) expect(present(root, id)).toBe(false);
       for (const id of ['wod-card-mW', 'wod-card-mC']) expect(present(root, id)).toBe(true);
     });
+    const lien = (root: ReactTestInstance, id: string) => {
+      const n = root.findAll((x) => x.props.testID === `wod-details-${id}` && typeof x.type === 'string')[0];
+      expect(n.props.accessibilityLabel).toBeUndefined(); // le lecteur d'écran lit donc le texte affiché
+      return hostText(n);
+    };
+    it.each([['fr', 'Voir détails', 'Voir détails & score'], ['en', 'See details', 'See details & score']])('Ma Box, lien des cartes (%s) : sans « score » sur ces cartes, sauf score déjà enregistré ; les autres inchangées', async (langue, court, long) => {
+      await i18n.changeLanguage(langue);
+      try {
+        const ecran = jour([carte('mW', 'warmup', 'warmup', 0), carte('mC', 'cooldown', 'cooldown', 1), carte('mS', 'cooldown', 'cooldown', 2), carte('mM', null, 'cooldown', 3)]);
+        mockTables['wod_scores|wod_id'] = [{ wod_id: 'mS' }];
+        const root = await mount(ecran);
+        expect(['mW', 'mC', 'mS', 'mM'].map((id) => lien(root, id))).toEqual([court, court, long, long]);
+        for (const id of ['mW', 'mC', 'mS', 'mM']) expect(present(root, `wod-done-${id}`)).toBe(true);
+      } finally { await i18n.changeLanguage('fr'); }
+    });
     it('Ma Box : le bouton rapide ne vise jamais ces cartes quand une autre existe', async () => {
       // l'autre carte est écrite à la main, en « warmup », et passe après ; même une carte du moteur classée est écartée
       const root = await mount(jour([carte('mW', 'warmup', 'warmup', 0, { leaderboard_enabled: true }), carte('mM', null, 'warmup', 1)]));

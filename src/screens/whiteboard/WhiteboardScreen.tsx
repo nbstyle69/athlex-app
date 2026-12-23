@@ -917,7 +917,7 @@ export default function WhiteboardScreen() {
                           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                           testID={`wod-details-${wod.id}`}
                         >
-                          <Text style={S.wodCardActionText}>{t(strengthCardLinkKey(strengthByWod?.[wod.id]))}</Text>
+                          <Text style={S.wodCardActionText}>{isUnscoredSessionCard(wod) && !hasScore ? t('whiteboard.seeDetailsOnly') : t(strengthCardLinkKey(strengthByWod?.[wod.id]))}</Text>
                           <ChevronRight color={c.accentText} size={14} />
                         </TouchableOpacity>
                         <AxIconButton
