@@ -26,7 +26,7 @@ import { sendScoreNotification, sendScoreOvertakenNotification, cancelTodayScore
 import { incrementCounter, logMovementReps, recordActivity } from '../../services/gamification';
 import { formatScoreValue, normalizeScore, mapForTimeScore, formatCap } from '../../utils/scoreFormat';
 import { movementCredit } from '../../utils/wodCredit';
-import { decodeRoundsReps, encodeRoundsReps, fixedScoreType, isTimeRanked, rankableScores, roundsRepsTooHigh } from '../../utils/wodScoreType';
+import { decodeRoundsReps, encodeRoundsReps, fixedScoreType, isTimeRanked, isUnscoredSessionCard, rankableScores, roundsRepsTooHigh } from '../../utils/wodScoreType';
 import { parseStrengthLine, StrengthEntry } from '../../utils/strengthBlock';
 import { readFreeText } from '../../utils/freeTextWod';
 import { displayRow } from '../../services/wodRender';
@@ -987,7 +987,7 @@ export default function WODDetailScreen() {
               )}
             </View>
           )}
-          {myScore || (isStrengthSession && strengthValidated) ? null : isExpired ? (
+          {myScore || (isStrengthSession && strengthValidated) || isUnscoredSessionCard(wod) ? null : isExpired ? (
             <View style={S.expiredBanner}>
               <Clock color={c.textMuted} size={14} />
               <Text style={S.expiredText}>{i18n.t('wodDetail.submissionClosed')}</Text>

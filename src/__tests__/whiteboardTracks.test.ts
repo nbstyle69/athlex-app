@@ -174,7 +174,9 @@ describe('place de la barre dans l\'écran', () => {
   it('le filtre porte sur toute la partie basse : raccourcis du jour et cartes', () => {
     // `mainWod` commande « Entrer mon score » et « Classement » : il doit être
     // choisi dans la liste filtrée, sinon les boutons pointent une autre piste.
-    expect(ecran).toMatch(/const mainWod =\s*\n\s*shownWODs\.find/);
+    expect(ecran).toContain('const scorable = shownWODs.filter(');
+    expect(ecran).toMatch(/const mainWod =\s*\n\s*scorable\.find/);
+    expect(ecran).not.toMatch(/shownWODs(\.find\(|\[0\])/);
     expect(ecran).toContain('{shownWODs.map((wod, idx) =>');
   });
 });

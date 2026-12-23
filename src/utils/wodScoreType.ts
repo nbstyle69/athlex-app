@@ -45,3 +45,13 @@ export function roundsRepsTooHigh(reps: string): boolean {
 export function rankableScores<T extends { score_type: string }>(scores: T[]): T[] {
   return scores.filter(s => s.score_type !== 'done');
 }
+
+/**
+ * Carte « Échauffement » ou « Retour au calme » posée par le moteur : rien à scorer (#632).
+ * Le `wod_json` décide seul, jamais `block_name` : une carte écrite à la main garde sa saisie.
+ * Séance de programme (sans date) : inchangée, ses scores comptent dans l'avancement.
+ */
+export function isUnscoredSessionCard(wod: { wod_json?: unknown; scheduled_date?: string | null } | null | undefined): boolean {
+  const j = wod?.wod_json as { source?: unknown; discipline?: unknown; kind?: unknown } | null | undefined;
+  return !!wod?.scheduled_date && j?.source === 'generator' && j.discipline === 'session' && (j.kind === 'warmup' || j.kind === 'cooldown');
+}

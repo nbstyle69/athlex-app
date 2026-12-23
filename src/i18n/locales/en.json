@@ -1373,6 +1373,7 @@
     "addWod": "+ Add a WOD",
     "edit": "Edit",
     "seeDetails": "See details & score",
+    "seeDetailsOnly": "See details",
     "video": "Video",
     "cap": "Cap {{cap}}",
     "programChooseStart": "Choose my start date",

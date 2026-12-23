@@ -13,11 +13,14 @@ import {
 import { MOVEMENT_CATALOG } from '../utils/movementsCatalog';
 import { cleanMovementName, normalizeMovement } from '../utils/tournamentUtils';
 import {
-  decodeRoundsReps, encodeRoundsReps, fixedScoreType, isTimeRanked, rankableScores, roundsRepsTooHigh,
+  decodeRoundsReps, encodeRoundsReps, fixedScoreType, isTimeRanked, isUnscoredSessionCard, rankableScores, roundsRepsTooHigh,
 } from '../utils/wodScoreType';
 import { formatScoreValue, splitScoreForDisplay } from '../utils/scoreFormat';
 import { sortScoresRxFirst } from '../services/eloCompute';
 import { WODScore } from '../types';
+import {
+  BANK_V1, CATALOG_SNAPSHOT, functionalWeekRows, generateMuscuWeek, generateWeek, muscuWeekRows, weekSeed,
+} from '../../packages/wod-engine/src';
 
 jest.mock('../lib/supabase', () => ({ supabase: {} }));
 
@@ -344,5 +347,52 @@ describe('crédit des mouvements (utils/wodCredit)', () => {
       expect(r.toFix).toEqual([]);
       expect(r.recognized.map(m => m.name)).toEqual(['Thruster', 'Pull-ups']);
     });
+  });
+});
+
+describe('cartes Échauffement et Retour au calme du moteur : rien à scorer (#632)', () => {
+  const ctx = { box_id: 'b', created_by: null, run_id: 'r', iso_year: 2026, iso_week: 52 };
+  const semaine = (track: 'functional' | 'hybrid' | 'musculation') => {
+    const seed = weekSeed('b', track, 2026, 52, 0);
+    const base = { iso_year: 2026, iso_week: 52 };
+    return track === 'musculation'
+      ? muscuWeekRows(generateMuscuWeek(base, CATALOG_SNAPSHOT, BANK_V1, seed), ctx, CATALOG_SNAPSHOT)
+      : functionalWeekRows(generateWeek({ ...base, track }, CATALOG_SNAPSHOT, BANK_V1, seed), ctx);
+  };
+  const carte = (json: unknown, scheduled_date: string | null = '2026-12-23') => ({ scheduled_date, wod_json: json });
+  const moteur = { source: 'generator', discipline: 'session', kind: 'warmup' };
+
+  it.each(['functional', 'hybrid', 'musculation'] as const)('semaine %s du moteur : ces cartes-là, et elles seules', (track) => {
+    const rows = semaine(track);
+    const attendues = rows.filter(r => r.block_name === 'warmup' || r.block_name === 'cooldown');
+    expect(attendues.length > 0).toBe(track !== 'functional'); // la piste Functional n’a pas de retour au calme aujourd’hui
+    expect(rows.length).toBeGreaterThan(attendues.length);
+    expect(rows.filter(r => isUnscoredSessionCard(r))).toEqual(attendues);
+  });
+
+  it('les deux kinds, avec ou sans version (lignes anciennes)', () => {
+    expect(isUnscoredSessionCard(carte(moteur))).toBe(true);
+    expect(isUnscoredSessionCard(carte({ ...moteur, kind: 'cooldown', v: 2 }))).toBe(true);
+  });
+
+  it('autre origine, autre discipline, autre kind : saisie inchangée', () => {
+    expect(isUnscoredSessionCard(carte({ ...moteur, source: 'manager' }))).toBe(false);
+    expect(isUnscoredSessionCard(carte({ ...moteur, discipline: 'functional' }))).toBe(false);
+    expect(isUnscoredSessionCard(carte({ ...moteur, kind: 'finisher' }))).toBe(false);
+  });
+
+  it('carte écrite à la main : block_name ne suffit pas', () => {
+    const main = { block_name: 'cooldown', scheduled_date: '2026-12-23' };
+    expect(isUnscoredSessionCard(main)).toBe(false);
+    expect(isUnscoredSessionCard({ ...main, wod_json: { version: 1, source: 'manager', movements: [] } })).toBe(false);
+  });
+
+  it('wod_json absent ou illisible, WOD absent : saisie inchangée', () => {
+    for (const j of [undefined, null, '', 'generator', '{"source":"generator"}', 3, [], {}]) expect(isUnscoredSessionCard(carte(j))).toBe(false);
+    expect(isUnscoredSessionCard(null)).toBe(false);
+  });
+
+  it('séance de programme (sans date) : saisie inchangée, son score compte dans l’avancement', () => {
+    expect(isUnscoredSessionCard(carte(moteur, null))).toBe(false);
   });
 });

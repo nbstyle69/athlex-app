@@ -10,6 +10,7 @@ import { lightTheme, darkTheme } from '../theme/palette';
 import { contrast } from '../theme/contrast';
 import { axTypography } from '../theme/axTokens';
 import { AxButton, AxChip } from '../components/ax';
+import i18n from '../i18n';
 import BEFORE from './r9aStructureBefore.json';
 import WhiteboardScreen from '../screens/whiteboard/WhiteboardScreen';
 import WODDetailScreen from '../screens/whiteboard/WODDetailScreen';
@@ -469,6 +470,89 @@ describe('R9a : navigation et callbacks de Ma Box inchangés', () => {
     const root = await mount(<WhiteboardScreen />);
     await press(root, 'whiteboard-enter-score');
     expect(mockNavigate).toHaveBeenCalledWith('WODDetail', { wodId: 'mP' });
+  });
+  describe('cartes Échauffement et Retour au calme du moteur (#632)', () => {
+    const present = (root: ReactTestInstance, id: string) => root.findAll((n) => n.props.testID === id && typeof n.type === 'string').length > 0;
+    const carte = (id: string, kind: 'warmup' | 'cooldown' | null, block_name: string, sort_order: number, extra: Record<string, unknown> = {}) => ({
+      id, box_id: 'box-1', title: id, description: `Contenu de ${id}`, wod_type: 'custom', block_name, scheduled_date: TODAY, time_cap_seconds: null,
+      video_url: null, notes: `Note de ${id}`, track: 'functional', is_published: true, sort_order, leaderboard_enabled: false,
+      wod_json: kind ? { source: 'generator', discipline: 'session', kind, v: 2 } : null, ...extra,
+    });
+    const jour = (rows: ReturnType<typeof carte>[]) => {
+      mockTables['box_wods|id, track, wod_type'] = rows.map(({ id, track, wod_type }) => ({ id, track, wod_type }));
+      mockTables['box_wods|*'] = rows;
+      mockTables['wod_scores|wod_id'] = [];
+      return <WhiteboardScreen />;
+    };
+    const HIER = '2026-09-27';
+
+    it.each(['warmup', 'cooldown'] as const)('détail %s : contenu entier, ni bouton, ni fenêtre, ni classement', async (kind) => {
+      mockTables.wod_scores = [];
+      const root = await mount(detail(carte('mX', kind, kind, 0)));
+      expect(structure(root).join('\n')).toContain('Contenu de mX');
+      expect(structure(root).join('\n')).toContain('Note de mX');
+      for (const id of ['enter-score', 'my-score', 'score-list-title', 'score-submit']) expect(present(root, id)).toBe(false);
+      expect(structure(root)).not.toContain('── fenêtre ──');
+    });
+    it('détail, « Sans score » : pas de « Marquer comme faite » non plus', async () => {
+      mockTables.wod_scores = [];
+      const root = await mount(detail(carte('mX', 'cooldown', 'cooldown', 0, { score_type: 'none' })));
+      expect(present(root, 'enter-score')).toBe(false);
+    });
+    it('détail, jour passé : pas de message « saisie fermée »', async () => {
+      mockTables.wod_scores = [];
+      const ferme = i18n.t('wodDetail.submissionClosed');
+      let root = await mount(detail(carte('mX', 'cooldown', 'cooldown', 0, { scheduled_date: HIER })));
+      expect(structure(root)).not.toContain(ferme);
+      await act(async () => renderer.unmount());
+      root = await mount(detail(carte('mX', null, 'cooldown', 0, { scheduled_date: HIER })));
+      expect(structure(root)).toContain(ferme);
+    });
+    it('détail, score déjà enregistré : visible et modifiable', async () => {
+      mockTables.wod_scores = [{ ...SCORES[1], wod_id: 'mX' }];
+      const root = await mount(detail(carte('mX', 'warmup', 'warmup', 0)));
+      expect(present(root, 'my-score')).toBe(true);
+      expect(present(root, 'score-list-title')).toBe(true);
+      expect(present(root, 'enter-score')).toBe(false);
+      await press(root, 'my-score-edit');
+      expect(present(root, 'score-submit')).toBe(true);
+    });
+    it('détail, carte écrite à la main ou séance de programme : bouton inchangé', async () => {
+      mockTables.wod_scores = [];
+      let root = await mount(detail(carte('mM', null, 'cooldown', 0)));
+      expect(present(root, 'enter-score')).toBe(true);
+      await act(async () => renderer.unmount());
+      root = await mount(detail(carte('mP', 'cooldown', 'cooldown', 0, { scheduled_date: null, program_week: 1, program_day: 1 })));
+      expect(present(root, 'enter-score')).toBe(true);
+    });
+    it('Ma Box, seulement ces cartes : ni « Entrer mon score » ni « Classement », les cartes restent', async () => {
+      const root = await mount(jour([carte('mW', 'warmup', 'warmup', 0), carte('mC', 'cooldown', 'cooldown', 1)]));
+      for (const id of ['whiteboard-quick-actions', 'whiteboard-enter-score', 'whiteboard-ranking']) expect(present(root, id)).toBe(false);
+      for (const id of ['wod-card-mW', 'wod-card-mC']) expect(present(root, id)).toBe(true);
+    });
+    const lien = (root: ReactTestInstance, id: string) => {
+      const n = root.findAll((x) => x.props.testID === `wod-details-${id}` && typeof x.type === 'string')[0];
+      expect(n.props.accessibilityLabel).toBeUndefined(); // le lecteur d'écran lit donc le texte affiché
+      return hostText(n);
+    };
+    it.each([['fr', 'Voir détails', 'Voir détails & score'], ['en', 'See details', 'See details & score']])('Ma Box, lien des cartes (%s) : sans « score » sur ces cartes, sauf score déjà enregistré ; les autres inchangées', async (langue, court, long) => {
+      await i18n.changeLanguage(langue);
+      try {
+        const ecran = jour([carte('mW', 'warmup', 'warmup', 0), carte('mC', 'cooldown', 'cooldown', 1), carte('mS', 'cooldown', 'cooldown', 2), carte('mM', null, 'cooldown', 3)]);
+        mockTables['wod_scores|wod_id'] = [{ wod_id: 'mS' }];
+        const root = await mount(ecran);
+        expect(['mW', 'mC', 'mS', 'mM'].map((id) => lien(root, id))).toEqual([court, court, long, long]);
+        for (const id of ['mW', 'mC', 'mS', 'mM']) expect(present(root, `wod-done-${id}`)).toBe(true);
+      } finally { await i18n.changeLanguage('fr'); }
+    });
+    it('Ma Box : le bouton rapide ne vise jamais ces cartes quand une autre existe', async () => {
+      // l'autre carte est écrite à la main, en « warmup », et passe après ; même une carte du moteur classée est écartée
+      const root = await mount(jour([carte('mW', 'warmup', 'warmup', 0, { leaderboard_enabled: true }), carte('mM', null, 'warmup', 1)]));
+      await press(root, 'whiteboard-enter-score');
+      expect(mockNavigate).toHaveBeenLastCalledWith('WODDetail', { wodId: 'mM' });
+      await press(root, 'whiteboard-ranking');
+      expect(mockNavigate).toHaveBeenLastCalledWith('WODDetail', { wodId: 'mM', scrollToLeaderboard: true });
+    });
   });
   it('onglets de piste : « Hybrid » ne montre que la séance hybrid, l’onglet actif est sélectionné', async () => {
     const root = await mount(<WhiteboardScreen />);
