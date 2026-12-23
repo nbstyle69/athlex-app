@@ -22,6 +22,7 @@ import { completionCredit } from '../../utils/wodCredit';
 import { formatCap } from '../../utils/scoreFormat';
 import { listProgramWodsByProgram, listProgramRestDaysByProgram } from '../../services/programContent';
 import { programSessionsOn, programWeekAt, isRestDay, isoDayOf } from '../../utils/programSchedule';
+import { isUnscoredSessionCard } from '../../utils/wodScoreType';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme, AppTheme } from '../../context/ThemeContext';
 import { BoxWOD } from '../../types';
@@ -706,14 +707,16 @@ export default function WhiteboardScreen() {
     );
   }
 
+  // une carte Échauffement ou Retour au calme du moteur ne se score pas (#632) : le bouton rapide ne la vise jamais
+  const scorable = shownWODs.filter(w => !isUnscoredSessionCard(w));
   const mainWod =
-    shownWODs.find(w => w.block_name === 'wod') ??
-    shownWODs.find(w => (w as any).leaderboard_enabled === true) ??
-    shownWODs.find(w => w.wod_type === 'for-time' || w.wod_type === 'amrap') ??
+    scorable.find(w => w.block_name === 'wod') ??
+    scorable.find(w => (w as any).leaderboard_enabled === true) ??
+    scorable.find(w => w.wod_type === 'for-time' || w.wod_type === 'amrap') ??
     // journée sans bloc `wod` (Musculation de box, #620) : la première carte qui n'est ni
     // un échauffement ni un retour au calme, sinon la première carte du jour
-    shownWODs.find(w => w.block_name !== 'warmup' && w.block_name !== 'cooldown') ??
-    shownWODs[0];
+    scorable.find(w => w.block_name !== 'warmup' && w.block_name !== 'cooldown') ??
+    scorable[0];
 
   return (
     <View style={S.container}>
