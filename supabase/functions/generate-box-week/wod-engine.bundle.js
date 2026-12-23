@@ -125,6 +125,7 @@ function movementFromRow(r) {
     load_unit: r.load_unit ?? null,
     weight_functional: r.weight_functional,
     weight_hybrid: r.weight_hybrid,
+    ...r.weight_after_class ? { weight_after_class: r.weight_after_class } : {},
     equipment: r.equipment ?? [],
     cadence: json(r.cadence),
     loads: json(r.loads),
@@ -188,7 +189,8 @@ function cadenceFor(m, category, unit) {
 function substitutionFor(m, category) {
   return m.substitutions?.[functionalRef(category)] ?? null;
 }
-function weightFor(m, discipline) {
+function weightFor(m, discipline, entry) {
+  if (entry === "after_class" && discipline === "functional" && m.weight_after_class) return m.weight_after_class;
   return discipline === "functional" ? m.weight_functional : m.weight_hybrid;
 }
 
@@ -15893,10 +15895,49 @@ var CATALOG_SNAPSHOT = {
       "load_unit": null,
       "weight_functional": 0,
       "weight_hybrid": 0,
+      "weight_after_class": 4,
       "equipment": [],
-      "cadence": null,
+      "cadence": {
+        "scaled": {
+          "reps": 2.6
+        },
+        "inter": {
+          "reps": 2.3
+        },
+        "rx": {
+          "reps": 2
+        },
+        "rxplus": {
+          "reps": 1.84
+        },
+        "elite": {
+          "reps": 1.7
+        },
+        "pro": {
+          "reps": 1.6
+        }
+      },
       "loads": null,
-      "rep_ranges": null,
+      "rep_ranges": {
+        "reps": {
+          "amrap": [
+            10,
+            20
+          ],
+          "for_time": [
+            15,
+            30
+          ],
+          "emom": [
+            10,
+            15
+          ],
+          "interval": [
+            10,
+            20
+          ]
+        }
+      },
       "substitutions": null,
       "variant_up": null,
       "badge_key": null,
@@ -26632,10 +26673,49 @@ var CATALOG_SNAPSHOT = {
       "load_unit": null,
       "weight_functional": 0,
       "weight_hybrid": 0,
+      "weight_after_class": 5,
       "equipment": [],
-      "cadence": null,
+      "cadence": {
+        "scaled": {
+          "reps": 3.9
+        },
+        "inter": {
+          "reps": 3.45
+        },
+        "rx": {
+          "reps": 3
+        },
+        "rxplus": {
+          "reps": 2.76
+        },
+        "elite": {
+          "reps": 2.55
+        },
+        "pro": {
+          "reps": 2.4
+        }
+      },
       "loads": null,
-      "rep_ranges": null,
+      "rep_ranges": {
+        "reps": {
+          "amrap": [
+            10,
+            20
+          ],
+          "for_time": [
+            10,
+            30
+          ],
+          "emom": [
+            6,
+            10
+          ],
+          "interval": [
+            8,
+            15
+          ]
+        }
+      },
       "substitutions": null,
       "variant_up": null,
       "badge_key": null,
@@ -26661,11 +26741,53 @@ var CATALOG_SNAPSHOT = {
       "load_unit": null,
       "weight_functional": 0,
       "weight_hybrid": 0,
+      "weight_after_class": 3,
       "equipment": [],
-      "cadence": null,
+      "cadence": {
+        "scaled": {
+          "s": 2.6
+        },
+        "inter": {
+          "s": 2.3
+        },
+        "rx": {
+          "s": 2
+        },
+        "rxplus": {
+          "s": 1.84
+        },
+        "elite": {
+          "s": 1.7
+        },
+        "pro": {
+          "s": 1.6
+        }
+      },
       "loads": null,
-      "rep_ranges": null,
-      "substitutions": null,
+      "rep_ranges": {
+        "s": {
+          "amrap": [
+            10,
+            20
+          ],
+          "for_time": [
+            10,
+            20
+          ],
+          "emom": [
+            10,
+            20
+          ],
+          "interval": [
+            10,
+            20
+          ]
+        }
+      },
+      "substitutions": {
+        "scaled": "hollow_hold",
+        "inter": "hollow_hold"
+      },
       "variant_up": null,
       "badge_key": null,
       "active": true,
@@ -26841,13 +26963,55 @@ var CATALOG_SNAPSHOT = {
       "load_unit": null,
       "weight_functional": 0,
       "weight_hybrid": 0,
+      "weight_after_class": 4,
       "equipment": [
         "rings"
       ],
-      "cadence": null,
+      "cadence": {
+        "scaled": {
+          "reps": 2.86
+        },
+        "inter": {
+          "reps": 2.53
+        },
+        "rx": {
+          "reps": 2.2
+        },
+        "rxplus": {
+          "reps": 2.02
+        },
+        "elite": {
+          "reps": 1.87
+        },
+        "pro": {
+          "reps": 1.76
+        }
+      },
       "loads": null,
-      "rep_ranges": null,
-      "substitutions": null,
+      "rep_ranges": {
+        "reps": {
+          "amrap": [
+            6,
+            10
+          ],
+          "for_time": [
+            8,
+            15
+          ],
+          "emom": [
+            5,
+            10
+          ],
+          "interval": [
+            6,
+            10
+          ]
+        }
+      },
+      "substitutions": {
+        "scaled": "knee_push_up",
+        "inter": "push_up"
+      },
       "variant_up": null,
       "badge_key": null,
       "active": true,
@@ -26872,12 +27036,51 @@ var CATALOG_SNAPSHOT = {
       "load_unit": null,
       "weight_functional": 0,
       "weight_hybrid": 0,
+      "weight_after_class": 3,
       "equipment": [
         "rings"
       ],
-      "cadence": null,
+      "cadence": {
+        "scaled": {
+          "s": 1.3
+        },
+        "inter": {
+          "s": 1.15
+        },
+        "rx": {
+          "s": 1
+        },
+        "rxplus": {
+          "s": 0.92
+        },
+        "elite": {
+          "s": 0.85
+        },
+        "pro": {
+          "s": 0.8
+        }
+      },
       "loads": null,
-      "rep_ranges": null,
+      "rep_ranges": {
+        "s": {
+          "amrap": [
+            20,
+            45
+          ],
+          "for_time": [
+            20,
+            45
+          ],
+          "emom": [
+            20,
+            35
+          ],
+          "interval": [
+            20,
+            45
+          ]
+        }
+      },
       "substitutions": null,
       "variant_up": null,
       "badge_key": null,
@@ -26935,13 +27138,55 @@ var CATALOG_SNAPSHOT = {
       "load_unit": null,
       "weight_functional": 0,
       "weight_hybrid": 0,
+      "weight_after_class": 3,
       "equipment": [
         "rings"
       ],
-      "cadence": null,
+      "cadence": {
+        "scaled": {
+          "reps": 3.25
+        },
+        "inter": {
+          "reps": 2.88
+        },
+        "rx": {
+          "reps": 2.5
+        },
+        "rxplus": {
+          "reps": 2.3
+        },
+        "elite": {
+          "reps": 2.13
+        },
+        "pro": {
+          "reps": 2
+        }
+      },
       "loads": null,
-      "rep_ranges": null,
-      "substitutions": null,
+      "rep_ranges": {
+        "reps": {
+          "amrap": [
+            6,
+            10
+          ],
+          "for_time": [
+            8,
+            15
+          ],
+          "emom": [
+            5,
+            10
+          ],
+          "interval": [
+            6,
+            10
+          ]
+        }
+      },
+      "substitutions": {
+        "scaled": "dead_bug",
+        "inter": "dead_bug"
+      },
       "variant_up": null,
       "badge_key": null,
       "active": true,
@@ -27185,11 +27430,52 @@ var CATALOG_SNAPSHOT = {
       "load_unit": null,
       "weight_functional": 0,
       "weight_hybrid": 0,
+      "weight_after_class": 5,
       "equipment": [],
-      "cadence": null,
+      "cadence": {
+        "scaled": {
+          "reps": 3.25
+        },
+        "inter": {
+          "reps": 2.88
+        },
+        "rx": {
+          "reps": 2.5
+        },
+        "rxplus": {
+          "reps": 2.3
+        },
+        "elite": {
+          "reps": 2.13
+        },
+        "pro": {
+          "reps": 2
+        }
+      },
       "loads": null,
-      "rep_ranges": null,
-      "substitutions": null,
+      "rep_ranges": {
+        "reps": {
+          "amrap": [
+            6,
+            10
+          ],
+          "for_time": [
+            10,
+            20
+          ],
+          "emom": [
+            5,
+            10
+          ],
+          "interval": [
+            6,
+            10
+          ]
+        }
+      },
+      "substitutions": {
+        "scaled": "air_squat"
+      },
       "variant_up": null,
       "badge_key": null,
       "active": true,
@@ -27215,11 +27501,55 @@ var CATALOG_SNAPSHOT = {
       "load_unit": null,
       "weight_functional": 0,
       "weight_hybrid": 0,
-      "equipment": [],
-      "cadence": null,
+      "weight_after_class": 3,
+      "equipment": [
+        "barbell"
+      ],
+      "cadence": {
+        "scaled": {
+          "reps": 7.8
+        },
+        "inter": {
+          "reps": 6.9
+        },
+        "rx": {
+          "reps": 6
+        },
+        "rxplus": {
+          "reps": 5.52
+        },
+        "elite": {
+          "reps": 5.1
+        },
+        "pro": {
+          "reps": 4.8
+        }
+      },
       "loads": null,
-      "rep_ranges": null,
-      "substitutions": null,
+      "rep_ranges": {
+        "reps": {
+          "amrap": [
+            5,
+            10
+          ],
+          "for_time": [
+            8,
+            15
+          ],
+          "emom": [
+            3,
+            6
+          ],
+          "interval": [
+            4,
+            8
+          ]
+        }
+      },
+      "substitutions": {
+        "scaled": "burpee",
+        "inter": "burpee"
+      },
       "variant_up": null,
       "badge_key": null,
       "active": true,
@@ -27418,7 +27748,7 @@ var CATALOG_SNAPSHOT = {
     {
       "id": "lu_raise",
       "name": "Lu Raises",
-      "family": "dumbbell",
+      "family": "bodyweight",
       "pattern": [
         "push_v"
       ],
@@ -27432,12 +27762,136 @@ var CATALOG_SNAPSHOT = {
       "load_unit": "kg",
       "weight_functional": 0,
       "weight_hybrid": 0,
+      "weight_after_class": 2,
       "equipment": [
         "dumbbell"
       ],
-      "cadence": null,
-      "loads": null,
-      "rep_ranges": null,
+      "cadence": {
+        "scaled": {
+          "reps": 3.25
+        },
+        "inter": {
+          "reps": 2.88
+        },
+        "rx": {
+          "reps": 2.5
+        },
+        "rxplus": {
+          "reps": 2.3
+        },
+        "elite": {
+          "reps": 2.13
+        },
+        "pro": {
+          "reps": 2
+        }
+      },
+      "loads": {
+        "scaled": {
+          "light": [
+            2.5,
+            2.5
+          ],
+          "medium": [
+            2.5,
+            2.5
+          ],
+          "heavy": [
+            2.5,
+            2.5
+          ]
+        },
+        "inter": {
+          "light": [
+            2.5,
+            2.5
+          ],
+          "medium": [
+            2.5,
+            2.5
+          ],
+          "heavy": [
+            2.5,
+            2.5
+          ]
+        },
+        "rx": {
+          "light": [
+            5,
+            2.5
+          ],
+          "medium": [
+            5,
+            2.5
+          ],
+          "heavy": [
+            5,
+            2.5
+          ]
+        },
+        "rxplus": {
+          "light": [
+            5,
+            2.5
+          ],
+          "medium": [
+            5,
+            2.5
+          ],
+          "heavy": [
+            5,
+            2.5
+          ]
+        },
+        "elite": {
+          "light": [
+            7.5,
+            5
+          ],
+          "medium": [
+            7.5,
+            5
+          ],
+          "heavy": [
+            7.5,
+            5
+          ]
+        },
+        "pro": {
+          "light": [
+            7.5,
+            5
+          ],
+          "medium": [
+            7.5,
+            5
+          ],
+          "heavy": [
+            7.5,
+            5
+          ]
+        }
+      },
+      "rep_ranges": {
+        "reps": {
+          "amrap": [
+            8,
+            15
+          ],
+          "for_time": [
+            10,
+            15
+          ],
+          "emom": [
+            6,
+            10
+          ],
+          "interval": [
+            8,
+            10
+          ]
+        }
+      },
       "substitutions": null,
       "variant_up": null,
       "badge_key": null,
@@ -27494,13 +27948,55 @@ var CATALOG_SNAPSHOT = {
       "load_unit": null,
       "weight_functional": 0,
       "weight_hybrid": 0,
+      "weight_after_class": 3,
       "equipment": [
         "rings"
       ],
-      "cadence": null,
+      "cadence": {
+        "scaled": {
+          "reps": 3.25
+        },
+        "inter": {
+          "reps": 2.88
+        },
+        "rx": {
+          "reps": 2.5
+        },
+        "rxplus": {
+          "reps": 2.3
+        },
+        "elite": {
+          "reps": 2.13
+        },
+        "pro": {
+          "reps": 2
+        }
+      },
       "loads": null,
-      "rep_ranges": null,
-      "substitutions": null,
+      "rep_ranges": {
+        "reps": {
+          "amrap": [
+            8,
+            15
+          ],
+          "for_time": [
+            10,
+            15
+          ],
+          "emom": [
+            6,
+            10
+          ],
+          "interval": [
+            8,
+            10
+          ]
+        }
+      },
+      "substitutions": {
+        "scaled": "wall_triceps_extension",
+        "inter": "wall_triceps_extension"
+      },
       "variant_up": null,
       "badge_key": null,
       "active": true,
@@ -27525,13 +28021,55 @@ var CATALOG_SNAPSHOT = {
       "load_unit": null,
       "weight_functional": 0,
       "weight_hybrid": 0,
+      "weight_after_class": 2,
       "equipment": [
         "rings"
       ],
-      "cadence": null,
+      "cadence": {
+        "scaled": {
+          "reps": 3.25
+        },
+        "inter": {
+          "reps": 2.88
+        },
+        "rx": {
+          "reps": 2.5
+        },
+        "rxplus": {
+          "reps": 2.3
+        },
+        "elite": {
+          "reps": 2.13
+        },
+        "pro": {
+          "reps": 2
+        }
+      },
       "loads": null,
-      "rep_ranges": null,
-      "substitutions": null,
+      "rep_ranges": {
+        "reps": {
+          "amrap": [
+            8,
+            15
+          ],
+          "for_time": [
+            10,
+            15
+          ],
+          "emom": [
+            6,
+            10
+          ],
+          "interval": [
+            8,
+            10
+          ]
+        }
+      },
+      "substitutions": {
+        "scaled": "ring_row",
+        "inter": "ring_row"
+      },
       "variant_up": null,
       "badge_key": null,
       "active": true,
@@ -27678,11 +28216,53 @@ var CATALOG_SNAPSHOT = {
       "load_unit": null,
       "weight_functional": 0,
       "weight_hybrid": 0,
+      "weight_after_class": 3,
       "equipment": [],
-      "cadence": null,
+      "cadence": {
+        "scaled": {
+          "s": 1.3
+        },
+        "inter": {
+          "s": 1.15
+        },
+        "rx": {
+          "s": 1
+        },
+        "rxplus": {
+          "s": 0.92
+        },
+        "elite": {
+          "s": 0.85
+        },
+        "pro": {
+          "s": 0.8
+        }
+      },
       "loads": null,
-      "rep_ranges": null,
-      "substitutions": null,
+      "rep_ranges": {
+        "s": {
+          "amrap": [
+            20,
+            40
+          ],
+          "for_time": [
+            20,
+            40
+          ],
+          "emom": [
+            20,
+            30
+          ],
+          "interval": [
+            20,
+            40
+          ]
+        }
+      },
+      "substitutions": {
+        "scaled": "side_plank",
+        "inter": "side_plank"
+      },
       "variant_up": null,
       "badge_key": null,
       "active": true,
@@ -27707,10 +28287,49 @@ var CATALOG_SNAPSHOT = {
       "load_unit": null,
       "weight_functional": 0,
       "weight_hybrid": 0,
+      "weight_after_class": 3,
       "equipment": [],
-      "cadence": null,
+      "cadence": {
+        "scaled": {
+          "s": 1.3
+        },
+        "inter": {
+          "s": 1.15
+        },
+        "rx": {
+          "s": 1
+        },
+        "rxplus": {
+          "s": 0.92
+        },
+        "elite": {
+          "s": 0.85
+        },
+        "pro": {
+          "s": 0.8
+        }
+      },
       "loads": null,
-      "rep_ranges": null,
+      "rep_ranges": {
+        "s": {
+          "amrap": [
+            20,
+            40
+          ],
+          "for_time": [
+            20,
+            40
+          ],
+          "emom": [
+            20,
+            30
+          ],
+          "interval": [
+            20,
+            40
+          ]
+        }
+      },
       "substitutions": null,
       "variant_up": null,
       "badge_key": null,
@@ -27751,7 +28370,7 @@ var CATALOG_SNAPSHOT = {
     {
       "id": "kb_plank_pull_through",
       "name": "KB Plank Pull Through",
-      "family": "kettlebell",
+      "family": "bodyweight",
       "pattern": [
         "core"
       ],
@@ -27765,13 +28384,139 @@ var CATALOG_SNAPSHOT = {
       "load_unit": "kg",
       "weight_functional": 0,
       "weight_hybrid": 0,
+      "weight_after_class": 2,
       "equipment": [
         "kettlebell"
       ],
-      "cadence": null,
-      "loads": null,
-      "rep_ranges": null,
-      "substitutions": null,
+      "cadence": {
+        "scaled": {
+          "reps": 3.25
+        },
+        "inter": {
+          "reps": 2.88
+        },
+        "rx": {
+          "reps": 2.5
+        },
+        "rxplus": {
+          "reps": 2.3
+        },
+        "elite": {
+          "reps": 2.13
+        },
+        "pro": {
+          "reps": 2
+        }
+      },
+      "loads": {
+        "scaled": {
+          "light": [
+            8,
+            6
+          ],
+          "medium": [
+            8,
+            6
+          ],
+          "heavy": [
+            8,
+            6
+          ]
+        },
+        "inter": {
+          "light": [
+            12,
+            8
+          ],
+          "medium": [
+            12,
+            8
+          ],
+          "heavy": [
+            12,
+            8
+          ]
+        },
+        "rx": {
+          "light": [
+            16,
+            12
+          ],
+          "medium": [
+            16,
+            12
+          ],
+          "heavy": [
+            16,
+            12
+          ]
+        },
+        "rxplus": {
+          "light": [
+            16,
+            12
+          ],
+          "medium": [
+            16,
+            12
+          ],
+          "heavy": [
+            16,
+            12
+          ]
+        },
+        "elite": {
+          "light": [
+            16,
+            12
+          ],
+          "medium": [
+            16,
+            12
+          ],
+          "heavy": [
+            16,
+            12
+          ]
+        },
+        "pro": {
+          "light": [
+            16,
+            12
+          ],
+          "medium": [
+            16,
+            12
+          ],
+          "heavy": [
+            16,
+            12
+          ]
+        }
+      },
+      "rep_ranges": {
+        "reps": {
+          "amrap": [
+            8,
+            15
+          ],
+          "for_time": [
+            10,
+            20
+          ],
+          "emom": [
+            6,
+            10
+          ],
+          "interval": [
+            8,
+            15
+          ]
+        }
+      },
+      "substitutions": {
+        "scaled": "dead_bug"
+      },
       "variant_up": null,
       "badge_key": null,
       "active": true,
@@ -27825,13 +28570,54 @@ var CATALOG_SNAPSHOT = {
       "load_unit": null,
       "weight_functional": 0,
       "weight_hybrid": 0,
+      "weight_after_class": 6,
       "equipment": [
         "ghd"
       ],
-      "cadence": null,
+      "cadence": {
+        "scaled": {
+          "reps": 3.25
+        },
+        "inter": {
+          "reps": 2.88
+        },
+        "rx": {
+          "reps": 2.5
+        },
+        "rxplus": {
+          "reps": 2.3
+        },
+        "elite": {
+          "reps": 2.13
+        },
+        "pro": {
+          "reps": 2
+        }
+      },
       "loads": null,
-      "rep_ranges": null,
-      "substitutions": null,
+      "rep_ranges": {
+        "reps": {
+          "amrap": [
+            8,
+            15
+          ],
+          "for_time": [
+            10,
+            20
+          ],
+          "emom": [
+            6,
+            10
+          ],
+          "interval": [
+            8,
+            15
+          ]
+        }
+      },
+      "substitutions": {
+        "scaled": "glute_bridge"
+      },
       "variant_up": null,
       "badge_key": null,
       "active": true,
@@ -28228,13 +29014,55 @@ var CATALOG_SNAPSHOT = {
       "load_unit": null,
       "weight_functional": 0,
       "weight_hybrid": 0,
+      "weight_after_class": 3,
       "equipment": [
         "wall"
       ],
-      "cadence": null,
+      "cadence": {
+        "scaled": {
+          "s": 1.3
+        },
+        "inter": {
+          "s": 1.15
+        },
+        "rx": {
+          "s": 1
+        },
+        "rxplus": {
+          "s": 0.92
+        },
+        "elite": {
+          "s": 0.85
+        },
+        "pro": {
+          "s": 0.8
+        }
+      },
       "loads": null,
-      "rep_ranges": null,
-      "substitutions": null,
+      "rep_ranges": {
+        "s": {
+          "amrap": [
+            20,
+            40
+          ],
+          "for_time": [
+            20,
+            40
+          ],
+          "emom": [
+            20,
+            30
+          ],
+          "interval": [
+            20,
+            40
+          ]
+        }
+      },
+      "substitutions": {
+        "scaled": "wall_sit",
+        "inter": "wall_sit"
+      },
       "variant_up": null,
       "badge_key": null,
       "active": true,
@@ -28259,13 +29087,139 @@ var CATALOG_SNAPSHOT = {
       "load_unit": "kg",
       "weight_functional": 0,
       "weight_hybrid": 0,
+      "weight_after_class": 4,
       "equipment": [
         "kettlebell"
       ],
-      "cadence": null,
-      "loads": null,
-      "rep_ranges": null,
-      "substitutions": null,
+      "cadence": {
+        "scaled": {
+          "reps": 3.64
+        },
+        "inter": {
+          "reps": 3.22
+        },
+        "rx": {
+          "reps": 2.8
+        },
+        "rxplus": {
+          "reps": 2.58
+        },
+        "elite": {
+          "reps": 2.38
+        },
+        "pro": {
+          "reps": 2.24
+        }
+      },
+      "loads": {
+        "scaled": {
+          "light": [
+            12,
+            8
+          ],
+          "medium": [
+            12,
+            8
+          ],
+          "heavy": [
+            12,
+            8
+          ]
+        },
+        "inter": {
+          "light": [
+            12,
+            8
+          ],
+          "medium": [
+            12,
+            8
+          ],
+          "heavy": [
+            12,
+            8
+          ]
+        },
+        "rx": {
+          "light": [
+            16,
+            12
+          ],
+          "medium": [
+            16,
+            12
+          ],
+          "heavy": [
+            16,
+            12
+          ]
+        },
+        "rxplus": {
+          "light": [
+            20,
+            16
+          ],
+          "medium": [
+            20,
+            16
+          ],
+          "heavy": [
+            20,
+            16
+          ]
+        },
+        "elite": {
+          "light": [
+            24,
+            16
+          ],
+          "medium": [
+            24,
+            16
+          ],
+          "heavy": [
+            24,
+            16
+          ]
+        },
+        "pro": {
+          "light": [
+            24,
+            20
+          ],
+          "medium": [
+            24,
+            20
+          ],
+          "heavy": [
+            24,
+            20
+          ]
+        }
+      },
+      "rep_ranges": {
+        "reps": {
+          "amrap": [
+            8,
+            15
+          ],
+          "for_time": [
+            10,
+            20
+          ],
+          "emom": [
+            5,
+            10
+          ],
+          "interval": [
+            6,
+            10
+          ]
+        }
+      },
+      "substitutions": {
+        "scaled": "air_squat"
+      },
       "variant_up": null,
       "badge_key": null,
       "active": true,
@@ -30546,7 +31500,25 @@ var MOVEMENT_CAPS = [
   { label: "burpee box jump over", ids: ["burpee_box_jump_over"], unit: "reps", rx: 40 },
   { label: "box jump over", ids: ["box_jump_over"], unit: "reps", rx: 60 },
   { label: "DB snatch", ids: ["db_snatch"], unit: "reps", rx: 60 },
-  { label: "burpees", ids: ["burpee", "bar_facing_burpee", "burpee_over_the_bar", "burpee_box_jump"], unit: "reps", rx: 60 }
+  { label: "burpees", ids: ["burpee", "bar_facing_burpee", "burpee_over_the_bar", "burpee_box_jump"], unit: "reps", rx: 60 },
+  // « Après ma classe » (nbstyle69/athlex-app#734) : recopiés de catalog/apres-ma-classe-v1.csv
+  { label: "Dead Bug", ids: ["dead_bug"], unit: "reps", rx: 100 },
+  { label: "Side Star Plank", ids: ["side_star_plank"], unit: "s", rx: 90 },
+  { label: "Single Arm Plank", ids: ["single_arm_plank"], unit: "s", rx: 90 },
+  { label: "Ring Plank", ids: ["ring_plank"], unit: "s", rx: 120 },
+  { label: "Ring Body Saw", ids: ["ring_body_saw"], unit: "reps", rx: 50 },
+  { label: "KB Plank Pull Through", ids: ["kb_plank_pull_through"], unit: "reps", rx: 60 },
+  { label: "L-Sit", ids: ["l_sit_hold"], unit: "s", rx: 60 },
+  { label: "KB Cyclist Squat", ids: ["kb_cyclist_squat"], unit: "reps", rx: 60 },
+  { label: "Single Leg Wall Sit", ids: ["single_leg_wall_sit"], unit: "s", rx: 90 },
+  { label: "GHD Hip Extensions", ids: ["ghd_hip_extension"], unit: "reps", rx: 60 },
+  { label: "Ring Push-ups", ids: ["ring_push_up"], unit: "reps", rx: 60 },
+  { label: "Lu Raises", ids: ["lu_raise"], unit: "reps", rx: 50 },
+  { label: "Ring Biceps Curls", ids: ["ring_biceps_curl"], unit: "reps", rx: 50 },
+  { label: "Ring Triceps Extensions", ids: ["ring_triceps_extension"], unit: "reps", rx: 50 },
+  { label: "Down-ups", ids: ["down_up"], unit: "reps", rx: 80 },
+  { label: "Broad Jumps", ids: ["broad_jump"], unit: "reps", rx: 50 },
+  { label: "Burpees Pogo", ids: ["burpee_pogo"], unit: "reps", rx: 40 }
 ];
 var VOLUME_CAP_FACTOR = {
   scaled: 0.7,
@@ -32046,7 +33018,7 @@ function afterClassFilter(catalog, dayMovements) {
   if (patterns.has("lunge")) patterns.add("squat");
   return { patterns, families, equipment };
 }
-function substitutionOnlyIds(catalog, discipline) {
+function substitutionOnlyIds(catalog, { discipline, entry }) {
   const targets = /* @__PURE__ */ new Set();
   for (const m of catalog.movements) {
     if (m.substitutions) {
@@ -32055,7 +33027,7 @@ function substitutionOnlyIds(catalog, discipline) {
     if (m.variant_up) targets.add(m.variant_up);
   }
   const out = /* @__PURE__ */ new Set();
-  for (const m of catalog.movements) if (targets.has(m.id) && weightFor(m, discipline) <= 3) out.add(m.id);
+  for (const m of catalog.movements) if (targets.has(m.id) && weightFor(m, discipline, entry) <= 3) out.add(m.id);
   return out;
 }
 function isExcluded(ctx, m) {
@@ -32191,7 +33163,7 @@ function matchesPick(ctx, slot2, m, picked, sk, functionalSmall) {
   const format = sk.format;
   if (!m.active) return "inactive";
   if (RACK_ONLY_IDS.has(m.id) && !rackAllowed(sk)) return "rack_format";
-  if (weightFor(m, ctx.params.discipline) <= 0) return "zero_weight";
+  if (weightFor(m, ctx.params.discipline, ctx.params.entry) <= 0) return "zero_weight";
   if (ctx.subOnly.has(m.id)) return "substitution_only";
   if (p.ids && !p.ids.includes(m.id)) return "ids";
   if (p.family && !p.family.includes(m.family)) return "family";
@@ -32204,6 +33176,7 @@ function matchesPick(ctx, slot2, m, picked, sk, functionalSmall) {
   if (ctx.params.intention === "cardio" && isSlowSkill(m)) return "cardio_slow_skill";
   const unit = pickUnit(slot2, m);
   if (unit === null) return "unit";
+  if (m.weight_after_class && unit === "s" && slot2.qty === "scheme") return "seconds_in_scheme";
   if (!m.rep_ranges) return "no_ranges";
   if (ctx.params.intention === "run" && m.family === "run" && slot2.qty === "range" && (m.rep_ranges[unit]?.[RANGE_FORMAT[format]]?.[1] ?? 0) < RUN_MIN_M) return "run_too_short";
   if (ctx.afterClass) {
@@ -32293,7 +33266,7 @@ function drawMovement(ctx, slot2, index, picked, sk, functionalSmall, need) {
     seen.add(use.id);
     pool.push({ drawn: m, use });
   }
-  const hit = ctx.rng.pickWeighted(pool, (x) => weightFor(x.drawn, ctx.params.discipline));
+  const hit = ctx.rng.pickWeighted(pool, (x) => weightFor(x.drawn, ctx.params.discipline, ctx.params.entry));
   if (!hit) throw new Reject(`slot_${index}_empty:${Object.keys(reasons).sort().join(",")}`);
   return hit.use;
 }
@@ -32624,7 +33597,7 @@ function lastCarrierSlot(ctx, sk, slots6, band) {
   for (let i = slots6.length - 1; i >= 0; i--) {
     const p = slots6[i].pick;
     const slotBand = p.band ? constrainBand(p.band, ctx.params, sk) : band;
-    const ok = ctx.catalog.movements.some((m) => m.active && weightFor(m, ctx.params.discipline) > 0 && (!p.ids || p.ids.includes(m.id)) && (!p.family || p.family.includes(m.family)) && (!p.modality || p.modality.includes(m.modality)) && (!p.pattern_any || m.pattern.some((x) => p.pattern_any.includes(x))) && (!p.pattern_not || !m.pattern.some((x) => p.pattern_not.includes(x))) && carriesIntention(ctx.params, m, slotBand, sk));
+    const ok = ctx.catalog.movements.some((m) => m.active && weightFor(m, ctx.params.discipline, ctx.params.entry) > 0 && (!p.ids || p.ids.includes(m.id)) && (!p.family || p.family.includes(m.family)) && (!p.modality || p.modality.includes(m.modality)) && (!p.pattern_any || m.pattern.some((x) => p.pattern_any.includes(x))) && (!p.pattern_not || !m.pattern.some((x) => p.pattern_not.includes(x))) && carriesIntention(ctx.params, m, slotBand, sk));
     if (ok) return i;
   }
   return -1;
@@ -32916,11 +33889,11 @@ function generateBlocC(params, catalog, bank, seed, langue = "fr") {
     ref: refOk ? ref : referenceCategory({ discipline: params.discipline }),
     exclude: new Set((params.exclude ?? []).map(norm)),
     afterClass: params.entry === "after_class" && params.after_class ? afterClassFilter(catalog, params.after_class.day_movements) : null,
-    subOnly: substitutionOnlyIds(catalog, params.discipline)
+    subOnly: substitutionOnlyIds(catalog, params)
   };
   if (ctx.afterClass && SLOT_INTENTIONS.has(params.intention)) {
     const probe = { id: "probe", format: "emom" };
-    const reachable = catalog.movements.some((m) => m.active && weightFor(m, params.discipline) > 0 && !ctx.subOnly.has(m.id) && carriesIntention(normalized, m, "light", probe) && !equipmentExcluded(ctx, m) && !m.pattern.some((x) => ctx.afterClass.patterns.has(x)) && !ctx.afterClass.families.has(m.family));
+    const reachable = catalog.movements.some((m) => m.active && weightFor(m, params.discipline, params.entry) > 0 && !ctx.subOnly.has(m.id) && carriesIntention(normalized, m, "light", probe) && !equipmentExcluded(ctx, m) && !m.pattern.some((x) => ctx.afterClass.patterns.has(x)) && !ctx.afterClass.families.has(m.family));
     if (!reachable) ctx.afterClass.intentionExempt = true;
   }
   const athlete = params.budget_min === void 0;

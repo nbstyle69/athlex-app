@@ -15701,10 +15701,49 @@ export const CATALOG_SNAPSHOT: Catalog = {
       "load_unit": null,
       "weight_functional": 0,
       "weight_hybrid": 0,
+      "weight_after_class": 4,
       "equipment": [],
-      "cadence": null,
+      "cadence": {
+        "scaled": {
+          "reps": 2.6
+        },
+        "inter": {
+          "reps": 2.3
+        },
+        "rx": {
+          "reps": 2
+        },
+        "rxplus": {
+          "reps": 1.84
+        },
+        "elite": {
+          "reps": 1.7
+        },
+        "pro": {
+          "reps": 1.6
+        }
+      },
       "loads": null,
-      "rep_ranges": null,
+      "rep_ranges": {
+        "reps": {
+          "amrap": [
+            10,
+            20
+          ],
+          "for_time": [
+            15,
+            30
+          ],
+          "emom": [
+            10,
+            15
+          ],
+          "interval": [
+            10,
+            20
+          ]
+        }
+      },
       "substitutions": null,
       "variant_up": null,
       "badge_key": null,
@@ -26440,10 +26479,49 @@ export const CATALOG_SNAPSHOT: Catalog = {
       "load_unit": null,
       "weight_functional": 0,
       "weight_hybrid": 0,
+      "weight_after_class": 5,
       "equipment": [],
-      "cadence": null,
+      "cadence": {
+        "scaled": {
+          "reps": 3.9
+        },
+        "inter": {
+          "reps": 3.45
+        },
+        "rx": {
+          "reps": 3
+        },
+        "rxplus": {
+          "reps": 2.76
+        },
+        "elite": {
+          "reps": 2.55
+        },
+        "pro": {
+          "reps": 2.4
+        }
+      },
       "loads": null,
-      "rep_ranges": null,
+      "rep_ranges": {
+        "reps": {
+          "amrap": [
+            10,
+            20
+          ],
+          "for_time": [
+            10,
+            30
+          ],
+          "emom": [
+            6,
+            10
+          ],
+          "interval": [
+            8,
+            15
+          ]
+        }
+      },
       "substitutions": null,
       "variant_up": null,
       "badge_key": null,
@@ -26469,11 +26547,53 @@ export const CATALOG_SNAPSHOT: Catalog = {
       "load_unit": null,
       "weight_functional": 0,
       "weight_hybrid": 0,
+      "weight_after_class": 3,
       "equipment": [],
-      "cadence": null,
+      "cadence": {
+        "scaled": {
+          "s": 2.6
+        },
+        "inter": {
+          "s": 2.3
+        },
+        "rx": {
+          "s": 2
+        },
+        "rxplus": {
+          "s": 1.84
+        },
+        "elite": {
+          "s": 1.7
+        },
+        "pro": {
+          "s": 1.6
+        }
+      },
       "loads": null,
-      "rep_ranges": null,
-      "substitutions": null,
+      "rep_ranges": {
+        "s": {
+          "amrap": [
+            10,
+            20
+          ],
+          "for_time": [
+            10,
+            20
+          ],
+          "emom": [
+            10,
+            20
+          ],
+          "interval": [
+            10,
+            20
+          ]
+        }
+      },
+      "substitutions": {
+        "scaled": "hollow_hold",
+        "inter": "hollow_hold"
+      },
       "variant_up": null,
       "badge_key": null,
       "active": true,
@@ -26649,13 +26769,55 @@ export const CATALOG_SNAPSHOT: Catalog = {
       "load_unit": null,
       "weight_functional": 0,
       "weight_hybrid": 0,
+      "weight_after_class": 4,
       "equipment": [
         "rings"
       ],
-      "cadence": null,
+      "cadence": {
+        "scaled": {
+          "reps": 2.86
+        },
+        "inter": {
+          "reps": 2.53
+        },
+        "rx": {
+          "reps": 2.2
+        },
+        "rxplus": {
+          "reps": 2.02
+        },
+        "elite": {
+          "reps": 1.87
+        },
+        "pro": {
+          "reps": 1.76
+        }
+      },
       "loads": null,
-      "rep_ranges": null,
-      "substitutions": null,
+      "rep_ranges": {
+        "reps": {
+          "amrap": [
+            6,
+            10
+          ],
+          "for_time": [
+            8,
+            15
+          ],
+          "emom": [
+            5,
+            10
+          ],
+          "interval": [
+            6,
+            10
+          ]
+        }
+      },
+      "substitutions": {
+        "scaled": "knee_push_up",
+        "inter": "push_up"
+      },
       "variant_up": null,
       "badge_key": null,
       "active": true,
@@ -26680,12 +26842,51 @@ export const CATALOG_SNAPSHOT: Catalog = {
       "load_unit": null,
       "weight_functional": 0,
       "weight_hybrid": 0,
+      "weight_after_class": 3,
       "equipment": [
         "rings"
       ],
-      "cadence": null,
+      "cadence": {
+        "scaled": {
+          "s": 1.3
+        },
+        "inter": {
+          "s": 1.15
+        },
+        "rx": {
+          "s": 1
+        },
+        "rxplus": {
+          "s": 0.92
+        },
+        "elite": {
+          "s": 0.85
+        },
+        "pro": {
+          "s": 0.8
+        }
+      },
       "loads": null,
-      "rep_ranges": null,
+      "rep_ranges": {
+        "s": {
+          "amrap": [
+            20,
+            45
+          ],
+          "for_time": [
+            20,
+            45
+          ],
+          "emom": [
+            20,
+            35
+          ],
+          "interval": [
+            20,
+            45
+          ]
+        }
+      },
       "substitutions": null,
       "variant_up": null,
       "badge_key": null,
@@ -26743,13 +26944,55 @@ export const CATALOG_SNAPSHOT: Catalog = {
       "load_unit": null,
       "weight_functional": 0,
       "weight_hybrid": 0,
+      "weight_after_class": 3,
       "equipment": [
         "rings"
       ],
-      "cadence": null,
+      "cadence": {
+        "scaled": {
+          "reps": 3.25
+        },
+        "inter": {
+          "reps": 2.88
+        },
+        "rx": {
+          "reps": 2.5
+        },
+        "rxplus": {
+          "reps": 2.3
+        },
+        "elite": {
+          "reps": 2.13
+        },
+        "pro": {
+          "reps": 2
+        }
+      },
       "loads": null,
-      "rep_ranges": null,
-      "substitutions": null,
+      "rep_ranges": {
+        "reps": {
+          "amrap": [
+            6,
+            10
+          ],
+          "for_time": [
+            8,
+            15
+          ],
+          "emom": [
+            5,
+            10
+          ],
+          "interval": [
+            6,
+            10
+          ]
+        }
+      },
+      "substitutions": {
+        "scaled": "dead_bug",
+        "inter": "dead_bug"
+      },
       "variant_up": null,
       "badge_key": null,
       "active": true,
@@ -26993,11 +27236,52 @@ export const CATALOG_SNAPSHOT: Catalog = {
       "load_unit": null,
       "weight_functional": 0,
       "weight_hybrid": 0,
+      "weight_after_class": 5,
       "equipment": [],
-      "cadence": null,
+      "cadence": {
+        "scaled": {
+          "reps": 3.25
+        },
+        "inter": {
+          "reps": 2.88
+        },
+        "rx": {
+          "reps": 2.5
+        },
+        "rxplus": {
+          "reps": 2.3
+        },
+        "elite": {
+          "reps": 2.13
+        },
+        "pro": {
+          "reps": 2
+        }
+      },
       "loads": null,
-      "rep_ranges": null,
-      "substitutions": null,
+      "rep_ranges": {
+        "reps": {
+          "amrap": [
+            6,
+            10
+          ],
+          "for_time": [
+            10,
+            20
+          ],
+          "emom": [
+            5,
+            10
+          ],
+          "interval": [
+            6,
+            10
+          ]
+        }
+      },
+      "substitutions": {
+        "scaled": "air_squat"
+      },
       "variant_up": null,
       "badge_key": null,
       "active": true,
@@ -27023,11 +27307,55 @@ export const CATALOG_SNAPSHOT: Catalog = {
       "load_unit": null,
       "weight_functional": 0,
       "weight_hybrid": 0,
-      "equipment": [],
-      "cadence": null,
+      "weight_after_class": 3,
+      "equipment": [
+        "barbell"
+      ],
+      "cadence": {
+        "scaled": {
+          "reps": 7.8
+        },
+        "inter": {
+          "reps": 6.9
+        },
+        "rx": {
+          "reps": 6
+        },
+        "rxplus": {
+          "reps": 5.52
+        },
+        "elite": {
+          "reps": 5.1
+        },
+        "pro": {
+          "reps": 4.8
+        }
+      },
       "loads": null,
-      "rep_ranges": null,
-      "substitutions": null,
+      "rep_ranges": {
+        "reps": {
+          "amrap": [
+            5,
+            10
+          ],
+          "for_time": [
+            8,
+            15
+          ],
+          "emom": [
+            3,
+            6
+          ],
+          "interval": [
+            4,
+            8
+          ]
+        }
+      },
+      "substitutions": {
+        "scaled": "burpee",
+        "inter": "burpee"
+      },
       "variant_up": null,
       "badge_key": null,
       "active": true,
@@ -27226,7 +27554,7 @@ export const CATALOG_SNAPSHOT: Catalog = {
     {
       "id": "lu_raise",
       "name": "Lu Raises",
-      "family": "dumbbell",
+      "family": "bodyweight",
       "pattern": [
         "push_v"
       ],
@@ -27240,12 +27568,136 @@ export const CATALOG_SNAPSHOT: Catalog = {
       "load_unit": "kg",
       "weight_functional": 0,
       "weight_hybrid": 0,
+      "weight_after_class": 2,
       "equipment": [
         "dumbbell"
       ],
-      "cadence": null,
-      "loads": null,
-      "rep_ranges": null,
+      "cadence": {
+        "scaled": {
+          "reps": 3.25
+        },
+        "inter": {
+          "reps": 2.88
+        },
+        "rx": {
+          "reps": 2.5
+        },
+        "rxplus": {
+          "reps": 2.3
+        },
+        "elite": {
+          "reps": 2.13
+        },
+        "pro": {
+          "reps": 2
+        }
+      },
+      "loads": {
+        "scaled": {
+          "light": [
+            2.5,
+            2.5
+          ],
+          "medium": [
+            2.5,
+            2.5
+          ],
+          "heavy": [
+            2.5,
+            2.5
+          ]
+        },
+        "inter": {
+          "light": [
+            2.5,
+            2.5
+          ],
+          "medium": [
+            2.5,
+            2.5
+          ],
+          "heavy": [
+            2.5,
+            2.5
+          ]
+        },
+        "rx": {
+          "light": [
+            5,
+            2.5
+          ],
+          "medium": [
+            5,
+            2.5
+          ],
+          "heavy": [
+            5,
+            2.5
+          ]
+        },
+        "rxplus": {
+          "light": [
+            5,
+            2.5
+          ],
+          "medium": [
+            5,
+            2.5
+          ],
+          "heavy": [
+            5,
+            2.5
+          ]
+        },
+        "elite": {
+          "light": [
+            7.5,
+            5
+          ],
+          "medium": [
+            7.5,
+            5
+          ],
+          "heavy": [
+            7.5,
+            5
+          ]
+        },
+        "pro": {
+          "light": [
+            7.5,
+            5
+          ],
+          "medium": [
+            7.5,
+            5
+          ],
+          "heavy": [
+            7.5,
+            5
+          ]
+        }
+      },
+      "rep_ranges": {
+        "reps": {
+          "amrap": [
+            8,
+            15
+          ],
+          "for_time": [
+            10,
+            15
+          ],
+          "emom": [
+            6,
+            10
+          ],
+          "interval": [
+            8,
+            10
+          ]
+        }
+      },
       "substitutions": null,
       "variant_up": null,
       "badge_key": null,
@@ -27302,13 +27754,55 @@ export const CATALOG_SNAPSHOT: Catalog = {
       "load_unit": null,
       "weight_functional": 0,
       "weight_hybrid": 0,
+      "weight_after_class": 3,
       "equipment": [
         "rings"
       ],
-      "cadence": null,
+      "cadence": {
+        "scaled": {
+          "reps": 3.25
+        },
+        "inter": {
+          "reps": 2.88
+        },
+        "rx": {
+          "reps": 2.5
+        },
+        "rxplus": {
+          "reps": 2.3
+        },
+        "elite": {
+          "reps": 2.13
+        },
+        "pro": {
+          "reps": 2
+        }
+      },
       "loads": null,
-      "rep_ranges": null,
-      "substitutions": null,
+      "rep_ranges": {
+        "reps": {
+          "amrap": [
+            8,
+            15
+          ],
+          "for_time": [
+            10,
+            15
+          ],
+          "emom": [
+            6,
+            10
+          ],
+          "interval": [
+            8,
+            10
+          ]
+        }
+      },
+      "substitutions": {
+        "scaled": "wall_triceps_extension",
+        "inter": "wall_triceps_extension"
+      },
       "variant_up": null,
       "badge_key": null,
       "active": true,
@@ -27333,13 +27827,55 @@ export const CATALOG_SNAPSHOT: Catalog = {
       "load_unit": null,
       "weight_functional": 0,
       "weight_hybrid": 0,
+      "weight_after_class": 2,
       "equipment": [
         "rings"
       ],
-      "cadence": null,
+      "cadence": {
+        "scaled": {
+          "reps": 3.25
+        },
+        "inter": {
+          "reps": 2.88
+        },
+        "rx": {
+          "reps": 2.5
+        },
+        "rxplus": {
+          "reps": 2.3
+        },
+        "elite": {
+          "reps": 2.13
+        },
+        "pro": {
+          "reps": 2
+        }
+      },
       "loads": null,
-      "rep_ranges": null,
-      "substitutions": null,
+      "rep_ranges": {
+        "reps": {
+          "amrap": [
+            8,
+            15
+          ],
+          "for_time": [
+            10,
+            15
+          ],
+          "emom": [
+            6,
+            10
+          ],
+          "interval": [
+            8,
+            10
+          ]
+        }
+      },
+      "substitutions": {
+        "scaled": "ring_row",
+        "inter": "ring_row"
+      },
       "variant_up": null,
       "badge_key": null,
       "active": true,
@@ -27486,11 +28022,53 @@ export const CATALOG_SNAPSHOT: Catalog = {
       "load_unit": null,
       "weight_functional": 0,
       "weight_hybrid": 0,
+      "weight_after_class": 3,
       "equipment": [],
-      "cadence": null,
+      "cadence": {
+        "scaled": {
+          "s": 1.3
+        },
+        "inter": {
+          "s": 1.15
+        },
+        "rx": {
+          "s": 1
+        },
+        "rxplus": {
+          "s": 0.92
+        },
+        "elite": {
+          "s": 0.85
+        },
+        "pro": {
+          "s": 0.8
+        }
+      },
       "loads": null,
-      "rep_ranges": null,
-      "substitutions": null,
+      "rep_ranges": {
+        "s": {
+          "amrap": [
+            20,
+            40
+          ],
+          "for_time": [
+            20,
+            40
+          ],
+          "emom": [
+            20,
+            30
+          ],
+          "interval": [
+            20,
+            40
+          ]
+        }
+      },
+      "substitutions": {
+        "scaled": "side_plank",
+        "inter": "side_plank"
+      },
       "variant_up": null,
       "badge_key": null,
       "active": true,
@@ -27515,10 +28093,49 @@ export const CATALOG_SNAPSHOT: Catalog = {
       "load_unit": null,
       "weight_functional": 0,
       "weight_hybrid": 0,
+      "weight_after_class": 3,
       "equipment": [],
-      "cadence": null,
+      "cadence": {
+        "scaled": {
+          "s": 1.3
+        },
+        "inter": {
+          "s": 1.15
+        },
+        "rx": {
+          "s": 1
+        },
+        "rxplus": {
+          "s": 0.92
+        },
+        "elite": {
+          "s": 0.85
+        },
+        "pro": {
+          "s": 0.8
+        }
+      },
       "loads": null,
-      "rep_ranges": null,
+      "rep_ranges": {
+        "s": {
+          "amrap": [
+            20,
+            40
+          ],
+          "for_time": [
+            20,
+            40
+          ],
+          "emom": [
+            20,
+            30
+          ],
+          "interval": [
+            20,
+            40
+          ]
+        }
+      },
       "substitutions": null,
       "variant_up": null,
       "badge_key": null,
@@ -27559,7 +28176,7 @@ export const CATALOG_SNAPSHOT: Catalog = {
     {
       "id": "kb_plank_pull_through",
       "name": "KB Plank Pull Through",
-      "family": "kettlebell",
+      "family": "bodyweight",
       "pattern": [
         "core"
       ],
@@ -27573,13 +28190,139 @@ export const CATALOG_SNAPSHOT: Catalog = {
       "load_unit": "kg",
       "weight_functional": 0,
       "weight_hybrid": 0,
+      "weight_after_class": 2,
       "equipment": [
         "kettlebell"
       ],
-      "cadence": null,
-      "loads": null,
-      "rep_ranges": null,
-      "substitutions": null,
+      "cadence": {
+        "scaled": {
+          "reps": 3.25
+        },
+        "inter": {
+          "reps": 2.88
+        },
+        "rx": {
+          "reps": 2.5
+        },
+        "rxplus": {
+          "reps": 2.3
+        },
+        "elite": {
+          "reps": 2.13
+        },
+        "pro": {
+          "reps": 2
+        }
+      },
+      "loads": {
+        "scaled": {
+          "light": [
+            8,
+            6
+          ],
+          "medium": [
+            8,
+            6
+          ],
+          "heavy": [
+            8,
+            6
+          ]
+        },
+        "inter": {
+          "light": [
+            12,
+            8
+          ],
+          "medium": [
+            12,
+            8
+          ],
+          "heavy": [
+            12,
+            8
+          ]
+        },
+        "rx": {
+          "light": [
+            16,
+            12
+          ],
+          "medium": [
+            16,
+            12
+          ],
+          "heavy": [
+            16,
+            12
+          ]
+        },
+        "rxplus": {
+          "light": [
+            16,
+            12
+          ],
+          "medium": [
+            16,
+            12
+          ],
+          "heavy": [
+            16,
+            12
+          ]
+        },
+        "elite": {
+          "light": [
+            16,
+            12
+          ],
+          "medium": [
+            16,
+            12
+          ],
+          "heavy": [
+            16,
+            12
+          ]
+        },
+        "pro": {
+          "light": [
+            16,
+            12
+          ],
+          "medium": [
+            16,
+            12
+          ],
+          "heavy": [
+            16,
+            12
+          ]
+        }
+      },
+      "rep_ranges": {
+        "reps": {
+          "amrap": [
+            8,
+            15
+          ],
+          "for_time": [
+            10,
+            20
+          ],
+          "emom": [
+            6,
+            10
+          ],
+          "interval": [
+            8,
+            15
+          ]
+        }
+      },
+      "substitutions": {
+        "scaled": "dead_bug"
+      },
       "variant_up": null,
       "badge_key": null,
       "active": true,
@@ -27633,13 +28376,54 @@ export const CATALOG_SNAPSHOT: Catalog = {
       "load_unit": null,
       "weight_functional": 0,
       "weight_hybrid": 0,
+      "weight_after_class": 6,
       "equipment": [
         "ghd"
       ],
-      "cadence": null,
+      "cadence": {
+        "scaled": {
+          "reps": 3.25
+        },
+        "inter": {
+          "reps": 2.88
+        },
+        "rx": {
+          "reps": 2.5
+        },
+        "rxplus": {
+          "reps": 2.3
+        },
+        "elite": {
+          "reps": 2.13
+        },
+        "pro": {
+          "reps": 2
+        }
+      },
       "loads": null,
-      "rep_ranges": null,
-      "substitutions": null,
+      "rep_ranges": {
+        "reps": {
+          "amrap": [
+            8,
+            15
+          ],
+          "for_time": [
+            10,
+            20
+          ],
+          "emom": [
+            6,
+            10
+          ],
+          "interval": [
+            8,
+            15
+          ]
+        }
+      },
+      "substitutions": {
+        "scaled": "glute_bridge"
+      },
       "variant_up": null,
       "badge_key": null,
       "active": true,
@@ -28036,13 +28820,55 @@ export const CATALOG_SNAPSHOT: Catalog = {
       "load_unit": null,
       "weight_functional": 0,
       "weight_hybrid": 0,
+      "weight_after_class": 3,
       "equipment": [
         "wall"
       ],
-      "cadence": null,
+      "cadence": {
+        "scaled": {
+          "s": 1.3
+        },
+        "inter": {
+          "s": 1.15
+        },
+        "rx": {
+          "s": 1
+        },
+        "rxplus": {
+          "s": 0.92
+        },
+        "elite": {
+          "s": 0.85
+        },
+        "pro": {
+          "s": 0.8
+        }
+      },
       "loads": null,
-      "rep_ranges": null,
-      "substitutions": null,
+      "rep_ranges": {
+        "s": {
+          "amrap": [
+            20,
+            40
+          ],
+          "for_time": [
+            20,
+            40
+          ],
+          "emom": [
+            20,
+            30
+          ],
+          "interval": [
+            20,
+            40
+          ]
+        }
+      },
+      "substitutions": {
+        "scaled": "wall_sit",
+        "inter": "wall_sit"
+      },
       "variant_up": null,
       "badge_key": null,
       "active": true,
@@ -28067,13 +28893,139 @@ export const CATALOG_SNAPSHOT: Catalog = {
       "load_unit": "kg",
       "weight_functional": 0,
       "weight_hybrid": 0,
+      "weight_after_class": 4,
       "equipment": [
         "kettlebell"
       ],
-      "cadence": null,
-      "loads": null,
-      "rep_ranges": null,
-      "substitutions": null,
+      "cadence": {
+        "scaled": {
+          "reps": 3.64
+        },
+        "inter": {
+          "reps": 3.22
+        },
+        "rx": {
+          "reps": 2.8
+        },
+        "rxplus": {
+          "reps": 2.58
+        },
+        "elite": {
+          "reps": 2.38
+        },
+        "pro": {
+          "reps": 2.24
+        }
+      },
+      "loads": {
+        "scaled": {
+          "light": [
+            12,
+            8
+          ],
+          "medium": [
+            12,
+            8
+          ],
+          "heavy": [
+            12,
+            8
+          ]
+        },
+        "inter": {
+          "light": [
+            12,
+            8
+          ],
+          "medium": [
+            12,
+            8
+          ],
+          "heavy": [
+            12,
+            8
+          ]
+        },
+        "rx": {
+          "light": [
+            16,
+            12
+          ],
+          "medium": [
+            16,
+            12
+          ],
+          "heavy": [
+            16,
+            12
+          ]
+        },
+        "rxplus": {
+          "light": [
+            20,
+            16
+          ],
+          "medium": [
+            20,
+            16
+          ],
+          "heavy": [
+            20,
+            16
+          ]
+        },
+        "elite": {
+          "light": [
+            24,
+            16
+          ],
+          "medium": [
+            24,
+            16
+          ],
+          "heavy": [
+            24,
+            16
+          ]
+        },
+        "pro": {
+          "light": [
+            24,
+            20
+          ],
+          "medium": [
+            24,
+            20
+          ],
+          "heavy": [
+            24,
+            20
+          ]
+        }
+      },
+      "rep_ranges": {
+        "reps": {
+          "amrap": [
+            8,
+            15
+          ],
+          "for_time": [
+            10,
+            20
+          ],
+          "emom": [
+            5,
+            10
+          ],
+          "interval": [
+            6,
+            10
+          ]
+        }
+      },
+      "substitutions": {
+        "scaled": "air_squat"
+      },
       "variant_up": null,
       "badge_key": null,
       "active": true,

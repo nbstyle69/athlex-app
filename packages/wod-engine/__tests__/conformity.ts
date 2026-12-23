@@ -2,7 +2,7 @@ import {
   TOLERANCE,
   CATALOG_SNAPSHOT, BANK_V1, movementById, primaryPattern, isFunctionalCategory, categoriesFor, cadenceFor,
   carriesIntention, isSlowSkill, movementCapFor, genericCapFor, ladderStep, deathByMinute, roundSeconds, afterClassFilter,
-  heavyAllowed, rackAllowed, engineShare, RACK_ONLY_IDS, ENGINE_MIN_SHARE, RUN_MIN_M,
+  heavyAllowed, rackAllowed, weightFor, engineShare, RACK_ONLY_IDS, ENGINE_MIN_SHARE, RUN_MIN_M,
 } from '../src';
 import type { SkeletonRef } from '../src';
 import type { GeneratedWod, GenerateParams, FormatChoice, Intention, Category } from '../src';
@@ -84,7 +84,7 @@ export function violations(wod: GeneratedWod, params: GenerateParams): string[] 
   if (params.discipline === 'functional' && slots <= 3 && rows.filter((r) => r.m.family === 'barbell').length > 1) out.push('deux barres en couplet/triplet');
   // 10 : poids de tirage nul
   for (const r of rows) {
-    const w = params.discipline === 'functional' ? r.m.weight_functional : r.m.weight_hybrid;
+    const w = weightFor(r.m, params.discipline, params.entry);
     if (w <= 0) out.push(`poids de tirage nul ${r.m.id}`);
   }
   // 11 : variant_up seulement Elite / Pro

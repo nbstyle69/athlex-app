@@ -118,7 +118,10 @@ describe('seeds SQL ↔ snapshot embarqué', () => {
     expect(seeded(bankFromRows(seed, BANK_V1.movement_caps.map((cap) => movementCapToRow(cap, BANK_VERSION))).skeletons))
       .toEqual(seeded(JSON.parse(JSON.stringify(BANK_V1.skeletons))));
     // 20261226 ajoute le plafond de classe de la corde à sauter
-    const caps = Object.fromEntries(capsFromSeed(migration, capsFromSeed(read('20261226000000_jump_rope_poids_et_plafond.sql'), capsFromSeed(sql))));
+    const caps = Object.fromEntries(capsFromSeed(
+      read('20270183000000_apres_ma_classe_poids.sql'),  // + les 17 plafonds d'« Après ma classe »
+      capsFromSeed(migration, capsFromSeed(read('20261226000000_jump_rope_poids_et_plafond.sql'), capsFromSeed(sql))),
+    ));
     const expectedCaps = Object.fromEntries(BANK_V1.movement_caps.map((c) => [c.label, movementCapToRow(c, BANK_VERSION)]));
     expect(caps).toEqual(JSON.parse(JSON.stringify(expectedCaps)));
   });

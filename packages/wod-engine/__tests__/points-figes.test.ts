@@ -22,6 +22,10 @@ describe('1. libellés des plafonds : des clés, pas du texte affiché', () => {
     'HSPU', 'strict HSPU', 'C2B', 'pull-ups', 'T2B', 'BMU', 'RMU', 'rope climb', 'wall walk', 'HS walk',
     'barre heavy', 'barre medium', 'barre light', 'wall balls', 'corde à sauter', 'devil press',
     'burpee box jump over', 'box jump over', 'DB snatch', 'burpees',
+    // « Après ma classe » (nbstyle69/athlex-app#734), à la suite
+    'Dead Bug', 'Side Star Plank', 'Single Arm Plank', 'Ring Plank', 'Ring Body Saw', 'KB Plank Pull Through', 'L-Sit',
+    'KB Cyclist Squat', 'Single Leg Wall Sit', 'GHD Hip Extensions', 'Ring Push-ups', 'Lu Raises', 'Ring Biceps Curls',
+    'Ring Triceps Extensions', 'Down-ups', 'Broad Jumps', 'Burpees Pogo',
   ];
 
   it('libellés et ordre inchangés, dans la banque embarquée comme dans MOVEMENT_CAPS', () => {

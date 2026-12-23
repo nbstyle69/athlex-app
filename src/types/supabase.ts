@@ -4766,6 +4766,7 @@ export type Database = {
           updated_at: string
           variant_up: string | null
           version: number
+          weight_after_class: number
           weight_functional: number
           weight_hybrid: number
         }
@@ -4792,6 +4793,7 @@ export type Database = {
           updated_at?: string
           variant_up?: string | null
           version?: number
+          weight_after_class?: number
           weight_functional?: number
           weight_hybrid?: number
         }
@@ -4818,6 +4820,7 @@ export type Database = {
           updated_at?: string
           variant_up?: string | null
           version?: number
+          weight_after_class?: number
           weight_functional?: number
           weight_hybrid?: number
         }
