@@ -2,7 +2,7 @@
   "expo": {
     "name": "AthleX",
     "slug": "TheHub",
-    "version": "1.0.66",
+    "version": "1.0.70",
     "orientation": "portrait",
     "icon": "./assets/icon-ios.png",
     "userInterfaceStyle": "light",
@@ -26,8 +26,8 @@
         "NSPhotoLibraryAddUsageDescription": "AthleX enregistre tes vidéos de performance dans ta galerie.",
         "UIBackgroundModes": ["audio"]
       },
-      "buildNumber": "67",
-      "runtimeVersion": "1.0.67"
+      "buildNumber": "69",
+      "runtimeVersion": "1.0.70"
     },
     "android": {
       "adaptiveIcon": {
@@ -53,8 +53,8 @@
         "android.permission.READ_EXTERNAL_STORAGE"
       ],
       "package": "com.athlex.app",
-      "versionCode": 82,
-      "runtimeVersion": "1.0.68",
+      "versionCode": 85,
+      "runtimeVersion": "1.0.70",
       "intentFilters": [
         {
           "action": "VIEW",
