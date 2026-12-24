@@ -26,7 +26,7 @@
         "NSPhotoLibraryAddUsageDescription": "AthleX enregistre tes vidéos de performance dans ta galerie.",
         "UIBackgroundModes": ["audio"]
       },
-      "buildNumber": "69",
+      "buildNumber": "70",
       "runtimeVersion": "1.0.70"
     },
     "android": {
@@ -53,7 +53,7 @@
         "android.permission.READ_EXTERNAL_STORAGE"
       ],
       "package": "com.athlex.app",
-      "versionCode": 85,
+      "versionCode": 86,
       "runtimeVersion": "1.0.70",
       "intentFilters": [
         {
