@@ -27,7 +27,7 @@
         "UIBackgroundModes": ["audio"]
       },
       "buildNumber": "67",
-      "runtimeVersion": "1.0.67"
+      "runtimeVersion": "1.0.70"
     },
     "android": {
       "adaptiveIcon": {
@@ -54,7 +54,7 @@
       ],
       "package": "com.athlex.app",
       "versionCode": 82,
-      "runtimeVersion": "1.0.68",
+      "runtimeVersion": "1.0.70",
       "intentFilters": [
         {
           "action": "VIEW",
